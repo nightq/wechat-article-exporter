@@ -5,12 +5,39 @@
 
 import * as cheerio from 'cheerio';
 import { normalizeHtml, parseCgiDataNew, validateHTMLContent } from '~/shared/utils/html';
+import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
 
 interface RequestBody {
   url: string;
 }
 
+// 获取客户端 IP
+function getClientIp(event: H3Event): string {
+  const forwardedFor = getHeader(event, 'x-forwarded-for');
+  if (forwardedFor) {
+    return forwardedFor.split(',')[0].trim();
+  }
+  const cfIp = getHeader(event, 'cf-connecting-ip');
+  if (cfIp) {
+    return cfIp;
+  }
+  return 'unknown';
+}
+
 export default defineEventHandler(async (event) => {
+  // 限流检查
+  const clientIp = getClientIp(event);
+  const rateLimitKey = `getArticleContent:${clientIp}`;
+
+  if (!checkRateLimit(rateLimitKey)) {
+    const status = getRateLimitStatus(rateLimitKey);
+    setResponseStatus(event, 429);
+    return {
+      ret: -1,
+      errmsg: '请求过于频繁，请稍后再试',
+    };
+  }
+
   // 支持从 query 或 body 中获取 url
   let url: string | undefined;
 

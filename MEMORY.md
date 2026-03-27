@@ -21,6 +21,6 @@
 ## 新增 API（精简版）
 - **`searchAccounts(begin, keyword)`**：搜索公众号
 - **`getArticleLinks(fakeid, count)`**：获取文章链接列表（不包含内容）
-- **`getLatestAccountsArticles(fakeid, count)`**：获取最新文章链接
+- **`getLatestArticles(fakeid, count)`**：获取最新文章链接
 - **`getArticleContent(url)`**：抓取单篇文章内容和阅读量
 - **`getMyAccounts()`**：获取已添加的公众号列表

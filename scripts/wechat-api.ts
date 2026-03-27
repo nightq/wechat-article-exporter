@@ -194,6 +194,12 @@ function getCookieFromKvStore(): { token: string | null, cookieStr: string | nul
     const filePath = join(kvCookieDir, latestFile);
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
 
+    // 验证必需字段
+    if (!data || !Array.isArray(data.cookies)) {
+      console.error('读取 KV cookie 文件失败: 文件格式不正确');
+      return { token: null, cookieStr: null, authKey: null };
+    }
+
     // 格式化 cookie 字符串，过滤掉 EXPIRED 和 auth-key
     const cookieStr = data.cookies
       .filter((c: any) => c.value && c.value !== 'EXPIRED' && c.name !== 'auth-key')
@@ -208,7 +214,7 @@ function getCookieFromKvStore(): { token: string | null, cookieStr: string | nul
       cookieStr: cookieStr || null,
       authKey: authKey || null
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error(`读取 KV cookie 文件失败: ${error.message}`);
     return { token: null, cookieStr: null, authKey: null };
   }
@@ -446,12 +452,12 @@ async function sendRequest(api: any, args: string[], authKey?: string) {
   }
 
   if (token) {
-    console.log(`Token: ${token}`);
+    console.log('Token: [已设置]');
   }
 
   // 添加 auth-key cookie 到请求中
   if (kvAuthKey) {
-    console.log(`Auth-Key: ${kvAuthKey}`);
+    console.log('Auth-Key: [已设置]');
     // 设置 auth-key cookie
     const currentCookies = options.headers?.['Cookie'] as string;
     const authKeyCookie = `auth-key=${kvAuthKey}`;

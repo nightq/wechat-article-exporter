@@ -3,28 +3,48 @@
  * 注意：此接口仅获取文章链接和基本信息，不包含文章具体内容
  */
 
+import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
+
 interface RequestBody {
   fakeid: string;
   count: number;
 }
 
+// 获取客户端 IP
+function getClientIp(event: H3Event): string {
+  const forwardedFor = getHeader(event, 'x-forwarded-for');
+  if (forwardedFor) {
+    return forwardedFor.split(',')[0].trim();
+  }
+  const cfIp = getHeader(event, 'cf-connecting-ip');
+  if (cfIp) {
+    return cfIp;
+  }
+  return 'unknown';
+}
+
 export default defineEventHandler(async (event) => {
+  // 限流检查
+  const clientIp = getClientIp(event);
+  const rateLimitKey = `getLatestArticles:${clientIp}`;
+
+  if (!checkRateLimit(rateLimitKey)) {
+    const status = getRateLimitStatus(rateLimitKey);
+    setResponseStatus(event, 429);
+    return {
+      ret: -1,
+      errmsg: '请求过于频繁，请稍后再试',
+      articles: [],
+      total_count: 0,
+    };
+  }
+
   const body = await readBody<RequestBody>(event) as RequestBody | undefined;
   if (!body || !body.fakeid) {
     setResponseStatus(event, 400);
     return { ret: -1, errmsg: 'fakeid 不能为空', articles: [], total_count: 0 };
   }
   const { fakeid, count = 10 } = body;
-
-  if (!fakeid) {
-    setResponseStatus(event, 400);
-    return {
-      ret: -1,
-      errmsg: 'fakeid不能为空',
-      articles: [],
-      total_count: 0,
-    };
-  }
 
   try {
     // 获取登录凭证

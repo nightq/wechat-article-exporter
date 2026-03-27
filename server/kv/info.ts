@@ -5,6 +5,9 @@ import type { MpAccount } from '~/store/v2/info';
 
 export type InfoKVKey = string;
 
+// 验证 fakeid 格式（只允许字母、数字、=、+、/）
+const FAKEID_REGEX = /^[a-zA-Z0-9=+\/]+$/;
+
 export interface InfoKVValue {
   fakeid: string;
   completed: boolean;
@@ -31,6 +34,13 @@ export interface InfoKVValue {
  */
 export async function updateInfoCache(mpAccount: MpAccount): Promise<boolean> {
   const kv = useStorage('kv');
+
+  // 验证 fakeid 格式
+  if (!mpAccount.fakeid || !FAKEID_REGEX.test(mpAccount.fakeid)) {
+    console.error('updateInfoCache failed: invalid fakeid format');
+    return false;
+  }
+
   const key = `info:${mpAccount.fakeid}`;
 
   try {
@@ -78,6 +88,13 @@ export async function updateInfoCache(mpAccount: MpAccount): Promise<boolean> {
  */
 export async function updateLastUpdateTime(fakeid: string): Promise<boolean> {
   const kv = useStorage('kv');
+
+  // 验证 fakeid 格式
+  if (!fakeid || !FAKEID_REGEX.test(fakeid)) {
+    console.error('updateLastUpdateTime failed: invalid fakeid format');
+    return false;
+  }
+
   const key = `info:${fakeid}`;
 
   try {
@@ -103,6 +120,12 @@ export async function updateLastUpdateTime(fakeid: string): Promise<boolean> {
  */
 export async function getInfoCache(fakeid: string): Promise<MpAccount | undefined> {
   const kv = useStorage('kv');
+
+  // 验证 fakeid 格式
+  if (!fakeid || !FAKEID_REGEX.test(fakeid)) {
+    return undefined;
+  }
+
   const key = `info:${fakeid}`;
   const data = await kv.get<InfoKVValue>(key);
   if (!data) return undefined;
@@ -135,6 +158,10 @@ export async function getAllInfo(): Promise<MpAccount[]> {
 
   const accounts: MpAccount[] = [];
   for (const fakeid of allKeys) {
+    // 验证 fakeid 格式
+    if (!fakeid || !FAKEID_REGEX.test(fakeid)) {
+      continue;
+    }
     const key = `info:${fakeid}`;
     const data = await kv.get<InfoKVValue>(key);
     if (data) {
@@ -160,6 +187,10 @@ export async function getAllInfo(): Promise<MpAccount[]> {
  * @param fakeid
  */
 export async function getAccountNameByFakeid(fakeid: string): Promise<string | null> {
+  // 验证 fakeid 格式
+  if (!fakeid || !FAKEID_REGEX.test(fakeid)) {
+    return null;
+  }
   const account = await getInfoCache(fakeid);
   if (!account) {
     return null;
@@ -173,6 +204,12 @@ export async function getAccountNameByFakeid(fakeid: string): Promise<string | n
  */
 export async function importMpAccounts(mpAccounts: MpAccount[]): Promise<void> {
   const kv = useStorage('kv');
+
+  // 过滤无效的 fakeid
+  const validAccounts = mpAccounts.filter(a => a.fakeid && FAKEID_REGEX.test(a.fakeid));
+  if (validAccounts.length === 0) {
+    return;
+  }
 
   // 获取现有所有 fakeid 作为索引
   const allKeys = await kv.get<string[]>('info:all_keys') || [];

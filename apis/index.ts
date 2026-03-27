@@ -201,7 +201,7 @@ export async function getMyAccounts(): Promise<{ ret: number; errmsg?: string; a
  * @param count 文章数量，默认 10
  * @returns 文章链接列表
  */
-export async function getLatestAccountsArticles(fakeid: string, count = 10): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
+export async function getLatestArticles(fakeid: string, count = 10): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
   const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>('/api/mp/getLatestArticles', {
     method: 'POST',
     body: {
