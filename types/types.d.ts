@@ -187,3 +187,68 @@ export interface LogoutResponse {
   statusCode: number;
   statusText: string;
 }
+
+/**
+ * 公众号文章链接列表项（不包含文章具体内容）
+ */
+export interface ArticleLinkItem {
+  /**
+   * 文章标题
+   */
+  title: string;
+  /**
+   * 文章链接
+   */
+  link: string;
+  /**
+   * 文章摘要
+   */
+  digest?: string;
+  /**
+   * 作者
+   */
+  author?: string;
+  /**
+   * 创建时间戳
+   */
+  create_time: number;
+  /**
+   * 更新时间戳
+   */
+  update_time: number;
+  /**
+   * 封面图
+   */
+  cover?: string;
+  /**
+   * 文章 ID
+   */
+  appmsgid: number;
+  /**
+   * 项目索引
+   */
+  itemidx: number;
+  /**
+   * 是否删除
+   */
+  is_deleted: boolean;
+}
+
+/**
+ * 获取公众号文章链接列表响应
+ */
+export interface ArticleLinkListResponse {
+  base_resp: BaseResp;
+  /**
+   * 文章链接列表
+   */
+  articles: ArticleLinkItem[];
+  /**
+   * 总数
+   */
+  total_count: number;
+  /**
+   * 是否已加载完毕
+   */
+  is_completed: boolean;
+}

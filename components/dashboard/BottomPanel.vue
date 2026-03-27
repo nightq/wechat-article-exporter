@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { formatDistance } from 'date-fns';
 import { request } from '#shared/utils/request';
+import { useLocalStorage } from '@vueuse/core';
 import LoginModal from '~/components/modal/Login.vue';
 import StorageUsage from '~/components/StorageUsage.vue';
 import { IMAGE_PROXY } from '~/config';
-import type { LogoutResponse } from '~/types/types';
+import type { LogoutResponse, ParsedCredential } from '~/types/types';
 
 const loginAccount = useLoginAccount();
 const modal = useModal();
-
 const now = ref(new Date());
+
 const distance = computed(() => {
   return (
     loginAccount.value &&
@@ -61,11 +62,12 @@ const distance = computed(() => {
             default:
               return 'unknown';
           }
-        },
+        }
       },
     })
   );
 });
+
 const warning = computed(() => {
   const value = distance.value;
   return value === '已过期' || value.includes('分钟') || value.includes('秒');
@@ -79,13 +81,27 @@ const logoutBtnLoading = ref(false);
 
 async function logout() {
   logoutBtnLoading.value = true;
-  const { statusCode, statusText } = await request<LogoutResponse>('/api/web/mp/logout');
-  if (statusCode === 200) {
-    loginAccount.value = null;
-  } else {
-    alert(statusText);
+  try {
+    const { statusCode, statusText } = await request<LogoutResponse>('/api/web/mp/logout');
+    if (statusCode !== 200) {
+      console.warn('服务端登出失败:', statusText);
+    }
+  } catch (e: any) {
+    console.warn('服务端登出异常:', e);
+  } finally {
+    logoutBtnLoading.value = false;
   }
-  logoutBtnLoading.value = false;
+
+  // 清除本地登录状态
+  loginAccount.value = null;
+
+  // 清除 credentials 缓存
+  try {
+    const credentials = useLocalStorage<ParsedCredential[]>('auto-detect-credentials:credentials', []);
+    credentials.value = [];
+  } catch (e) {
+    // 忽略清除 credentials 的错误
+  }
 }
 
 let timer: number;

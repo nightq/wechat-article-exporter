@@ -29,3 +29,9 @@ samples/**/output
 
 # wrangler
 .wrangler
+
+# Skills (local Claude skills)
+.claude/globalskills
+
+# samples/aboutbiz - debug HTML cache files
+samples/aboutbiz/*.html

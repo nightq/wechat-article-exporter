@@ -1,17 +1,20 @@
 import { request } from '#shared/utils/request';
 import { ACCOUNT_LIST_PAGE_SIZE, ARTICLE_LIST_PAGE_SIZE } from '~/config';
-import { updateArticleCache } from '~/store/v2/article';
 import { type MpAccount, updateLastUpdateTime } from '~/store/v2/info';
-import type { CommentResponse } from '~/types/comment';
-import type { ParsedCredential } from '~/types/credential';
-import type { ParsedProfileGetMsg, ProfileGetMsgResponse } from '~/types/profile_getmsg';
+import { updateArticleCache } from '~/store/v2/article';
 import type {
-  AccountInfo,
+  CommentResponse,
+  ParsedCredential,
+  ParsedProfileGetMsg,
+  ProfileGetMsgResponse,
+  SearchBizResponse,
+  ArticleLinkItem,
+} from '~/types/types';
+import type {
   AppMsgEx,
   AppMsgPublishResponse,
   PublishInfo,
   PublishPage,
-  SearchBizResponse,
 } from '~/types/types';
 
 const loginAccount = useLoginAccount();
@@ -72,12 +75,12 @@ export async function getArticleList(
 }
 
 /**
- * 获取公众号列表
+ * 搜索公众号
  * @param begin
  * @param keyword
  */
-export async function getAccountList(begin = 0, keyword = ''): Promise<[AccountInfo[], boolean]> {
-  const resp = await request<SearchBizResponse>('/api/web/mp/searchbiz', {
+export async function searchAccounts(begin = 0, keyword = ''): Promise<[SearchBizResponse['list'], boolean]> {
+  const resp = await request<SearchBizResponse>('/api/web/mp/searchAccounts', {
     query: {
       begin: begin,
       size: ACCOUNT_LIST_PAGE_SIZE,
@@ -155,4 +158,73 @@ export async function getArticleListWithCredential(fakeid: string, begin = 0) {
   } else {
     throw new Error(`${resp.ret}:${resp.errmsg}`);
   }
+}
+
+/**
+ * 获取公众号文章链接列表（不包含文章具体内容）
+ * @param fakeid 公众号 ID
+ * @param count 文章数量，默认 20
+ * @returns 文章链接列表
+ */
+export async function getArticleLinks(fakeid: string, count = 20): Promise<{ articles: ArticleLinkItem[]; total_count: number }> {
+  const result = await request<{ ret: number; errmsg?: string; articles: ArticleLinkItem[]; total_count: number }>('/api/mp/getArticleLinks', {
+    method: 'POST',
+    body: {
+      fakeid,
+      count,
+    },
+  });
+
+  if (result.ret !== 0) {
+    throw new Error(result.errmsg || `获取文章链接失败: ${result.ret}`);
+  }
+
+  return { articles: result.articles, total_count: result.total_count };
+}
+
+/**
+ * 获取已添加的公众号列表
+ * @returns 公众号列表
+ */
+export async function getMyAccounts(): Promise<{ ret: number; errmsg?: string; accounts: any[]; total: number }> {
+  const result = await request<{ ret: number; errmsg?: string; accounts: any[]; total: number }>('/api/mp/getMyAccounts', {
+    method: 'POST',
+    body: {},
+  });
+
+  return result;
+}
+
+/**
+ * 获取公众号最新文章链接
+ * @param fakeid 公众号 ID
+ * @param count 文章数量，默认 10
+ * @returns 文章链接列表
+ */
+export async function getLatestAccountsArticles(fakeid: string, count = 10): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
+  const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>('/api/mp/getLatestArticles', {
+    method: 'POST',
+    body: {
+      fakeid,
+      count,
+    },
+  });
+
+  return result;
+}
+
+/**
+ * 获取文章内容和阅读量
+ * @param url 文章链接
+ * @returns 文章内容和阅读量
+ */
+export async function getArticleContent(url: string): Promise<{ ret: number; url?: string; status?: string; commentId?: string; article?: any }> {
+  const result = await request<{ ret: number; url?: string; status?: string; commentId?: string; article?: any }>('/api/mp/getArticleContent', {
+    method: 'POST',
+    body: {
+      url: encodeURIComponent(url),
+    },
+  });
+
+  return result;
 }

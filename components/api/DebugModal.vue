@@ -2,6 +2,7 @@
 import type { FormError } from '#ui/types';
 import CodeSegment from '~/components/api/CodeSegment.vue';
 import { apis } from '~/config/public-apis';
+import { toRaw } from 'vue';
 
 interface Props {
   initialSelected: string;
@@ -13,7 +14,12 @@ const selectedApi = ref(apis[0]);
 
 const payload: Ref<Record<string, any>> = ref({});
 
-const host = window.location.protocol + '//' + window.location.host;
+const host = computed(() => {
+  if (process.client) {
+    return window.location.protocol + '//' + window.location.host;
+  }
+  return '';
+});
 
 function onOpen() {
   isOpen.value = true;
@@ -62,25 +68,60 @@ const btnLoading = ref(false);
 function submit() {
   const params = toRaw(payload.value);
 
-  let url = selectedApi.value.url;
+  // 确保只访问应用内部 API 端点
+  let apiUrl = selectedApi.value.url;
+  if (!apiUrl.startsWith('/')) {
+    console.error('Invalid API URL:', apiUrl);
+    resp.value = { error: 'Invalid API URL' };
+    return;
+  }
+
+  // 使用 window.location 构建完整 URL
+  const baseUrl = process.client ? window.location.origin : '';
+  const fullUrl = baseUrl + apiUrl;
+
+  // 处理 GET 请求的查询参数
+  let finalUrl = fullUrl;
   if (selectedApi.value.method === 'GET') {
-    url += '?' + new URLSearchParams(params).toString();
+    const searchParams = new URLSearchParams(params as Record<string, string>);
+    const queryString = searchParams.toString();
+    if (queryString) {
+      finalUrl += '?' + queryString;
+    }
+  }
+
+  const fetchOptions: RequestInit = {
+    method: selectedApi.value.method,
+  };
+
+  // 如果是 POST 请求，设置 JSON 请求体
+  if (selectedApi.value.method === 'POST' && Object.keys(params).length > 0) {
+    fetchOptions.headers = {
+      'Content-Type': 'application/json',
+    };
+    fetchOptions.body = JSON.stringify(params);
   }
 
   btnLoading.value = true;
   resp.value = null;
-  fetch(url, {
-    method: selectedApi.value.method,
-  })
-    .then(resp => {
-      if (resp.headers.get('content-type') === 'application/json') {
+
+  fetch(finalUrl, fetchOptions)
+    .then((resp) => {
+      if (!resp.ok) {
+        throw new Error(`HTTP error! status: ${resp.status}`);
+      }
+      if (resp.headers.get('content-type')?.includes('application/json')) {
         return resp.json();
       } else {
         return resp.text();
       }
     })
-    .then(data => {
+    .then((data) => {
       resp.value = data;
+    })
+    .catch((error) => {
+      console.error('API call failed:', error);
+      resp.value = { error: error.message, message: '请求失败，请检查网络连接' };
     })
     .finally(() => {
       btnLoading.value = false;
@@ -163,14 +204,15 @@ function submit() {
                 <UFormGroup
                   v-for="p in selectedApi.params"
                   :key="p.name"
-                  :label="p.name"
+                  :label="p.label"
                   :name="p.name"
                   :required="p.required"
                 >
                   <UInput
                     v-model="payload[p.name]"
                     :type="p.type === 'Int' ? 'number' : 'text'"
-                    :placeholder="p.label + (p.remark ? '，' + p.remark : '')"
+                    :placeholder="p.remark ? p.label + '，' + p.remark : p.label"
+                    class="w-full"
                   />
                 </UFormGroup>
                 <UButton type="submit" color="black" class="px-5" :loading="btnLoading">提交</UButton>
@@ -179,7 +221,9 @@ function submit() {
           </div>
           <div v-if="hasResponse">
             <h3 class="font-bold text-2xl">响应</h3>
-            <CodeSegment :code="resp!" :lang="typeof resp === 'object' ? 'json' : 'xml'" />
+            <div class="max-h-64 overflow-auto">
+              <CodeSegment :code="resp!" :lang="typeof resp === 'object' ? 'json' : 'xml'" />
+            </div>
           </div>
         </div>
       </UCard>

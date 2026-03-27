@@ -1,0 +1,216 @@
+/**
+ * 使用 KV 存储公众号信息（.service 端使用，避免 IndexedDB API 缺失问题）
+ */
+import type { MpAccount } from '~/store/v2/info';
+
+export type InfoKVKey = string;
+
+export interface InfoKVValue {
+  fakeid: string;
+  completed: boolean;
+  count: number;
+  articles: number;
+
+  // 公众号昵称
+  nickname?: string;
+  // 公众号头像
+  round_head_img?: string;
+
+  // 公众号文章总数
+  total_count: number;
+  create_time?: number;
+  update_time?: number;
+
+  // 最后更新时间
+  last_update_time?: number;
+}
+
+/**
+ * 更新 info 缓存
+ * @param mpAccount
+ */
+export async function updateInfoCache(mpAccount: MpAccount): Promise<boolean> {
+  const kv = useStorage('kv');
+  const key = `info:${mpAccount.fakeid}`;
+
+  try {
+    const existing = await kv.get<InfoKVValue>(key);
+    let newEntry: InfoKVValue;
+
+    if (existing) {
+      newEntry = {
+        ...existing,
+        completed: mpAccount.completed ? mpAccount.completed : existing.completed,
+        count: existing.count + mpAccount.count,
+        articles: existing.articles + mpAccount.articles,
+        nickname: mpAccount.nickname || existing.nickname,
+        round_head_img: mpAccount.round_head_img || existing.round_head_img,
+        total_count: mpAccount.total_count || existing.total_count,
+        update_time: Math.round(Date.now() / 1000),
+      };
+    } else {
+      newEntry = {
+        fakeid: mpAccount.fakeid,
+        completed: mpAccount.completed,
+        count: mpAccount.count,
+        articles: mpAccount.articles,
+        nickname: mpAccount.nickname,
+        round_head_img: mpAccount.round_head_img,
+        total_count: mpAccount.total_count,
+        create_time: Math.round(Date.now() / 1000),
+        update_time: Math.round(Date.now() / 1000),
+      };
+    }
+
+    await kv.set(key, newEntry, {
+      expirationTtl: 60 * 60 * 24 * 30, // 30 天过期
+    });
+    return true;
+  } catch (err) {
+    console.error('updateInfoCache failed:', err);
+    return false;
+  }
+}
+
+/**
+ * 更新最后更新时间
+ * @param fakeid
+ */
+export async function updateLastUpdateTime(fakeid: string): Promise<boolean> {
+  const kv = useStorage('kv');
+  const key = `info:${fakeid}`;
+
+  try {
+    const existing = await kv.get<InfoKVValue>(key);
+    if (existing) {
+      await kv.set(key, {
+        ...existing,
+        last_update_time: Math.round(Date.now() / 1000),
+      }, {
+        expirationTtl: 60 * 60 * 24 * 30,
+      });
+    }
+    return true;
+  } catch (err) {
+    console.error('updateLastUpdateTime failed:', err);
+    return false;
+  }
+}
+
+/**
+ * 获取 info 缓存
+ * @param fakeid
+ */
+export async function getInfoCache(fakeid: string): Promise<MpAccount | undefined> {
+  const kv = useStorage('kv');
+  const key = `info:${fakeid}`;
+  const data = await kv.get<InfoKVValue>(key);
+  if (!data) return undefined;
+
+  return {
+    fakeid: data.fakeid,
+    completed: data.completed,
+    count: data.count,
+    articles: data.articles,
+    nickname: data.nickname,
+    round_head_img: data.round_head_img,
+    total_count: data.total_count,
+    create_time: data.create_time,
+    update_time: data.update_time,
+    last_update_time: data.last_update_time,
+  };
+}
+
+/**
+ * 获取所有 info 缓存
+ */
+export async function getAllInfo(): Promise<MpAccount[]> {
+  const kv = useStorage('kv');
+  // KV 没有遍历 API，需要维护一个索引
+  // 这里使用一个特殊 key 来存储 fakeid 列表
+  const allKeys = await kv.get<string[]>('info:all_keys');
+  if (!allKeys || !Array.isArray(allKeys)) {
+    return [];
+  }
+
+  const accounts: MpAccount[] = [];
+  for (const fakeid of allKeys) {
+    const key = `info:${fakeid}`;
+    const data = await kv.get<InfoKVValue>(key);
+    if (data) {
+      accounts.push({
+        fakeid: data.fakeid,
+        completed: data.completed,
+        count: data.count,
+        articles: data.articles,
+        nickname: data.nickname,
+        round_head_img: data.round_head_img,
+        total_count: data.total_count,
+        create_time: data.create_time,
+        update_time: data.update_time,
+        last_update_time: data.last_update_time,
+      });
+    }
+  }
+  return accounts;
+}
+
+/**
+ * 获取公众号的名称
+ * @param fakeid
+ */
+export async function getAccountNameByFakeid(fakeid: string): Promise<string | null> {
+  const account = await getInfoCache(fakeid);
+  if (!account) {
+    return null;
+  }
+  return account.nickname || null;
+}
+
+/**
+ * 批量导入公众号
+ * @param mpAccounts
+ */
+export async function importMpAccounts(mpAccounts: MpAccount[]): Promise<void> {
+  const kv = useStorage('kv');
+
+  // 获取现有所有 fakeid 作为索引
+  const allKeys = await kv.get<string[]>('info:all_keys') || [];
+  const newEntries: Record<string, InfoKVValue> = {};
+
+  for (const mpAccount of mpAccounts) {
+    // 导入时需要把相关数量置空
+    const entry: InfoKVValue = {
+      fakeid: mpAccount.fakeid,
+      completed: false,
+      count: 0,
+      articles: 0,
+      total_count: 0,
+      create_time: undefined,
+      update_time: undefined,
+      last_update_time: undefined,
+    };
+
+    if (mpAccount.nickname) entry.nickname = mpAccount.nickname;
+    if (mpAccount.round_head_img) entry.round_head_img = mpAccount.round_head_img;
+
+    newEntries[mpAccount.fakeid] = entry;
+
+    // 添加到索引（去重）
+    if (!allKeys.includes(mpAccount.fakeid)) {
+      allKeys.push(mpAccount.fakeid);
+    }
+  }
+
+  // 批量写入
+  const tx = kv.transaction();
+  for (const [fakeid, entry] of Object.entries(newEntries)) {
+    tx.set(`info:${fakeid}`, entry, {
+      expirationTtl: 60 * 60 * 24 * 30,
+    });
+  }
+  tx.set('info:all_keys', allKeys, {
+    expirationTtl: 60 * 60 * 24 * 30,
+  });
+  await tx.commit();
+}

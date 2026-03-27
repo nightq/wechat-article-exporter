@@ -5,7 +5,7 @@
 import { getTokenFromStore } from '~/server/utils/CookieStore';
 import { proxyMpRequest } from '~/server/utils/proxy-request';
 
-interface SearchBizQuery {
+interface SearchAccountsQuery {
   begin?: number;
   size?: number;
   keyword: string;

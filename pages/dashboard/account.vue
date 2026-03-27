@@ -14,6 +14,7 @@ import { defu } from 'defu';
 import { formatTimeStamp } from '#shared/utils/helpers';
 import { getArticleList } from '~/apis';
 import GlobalSearchAccountDialog from '~/components/global/SearchAccountDialog.vue';
+import BatchSearchAccountDialog from '~/components/global/BatchSearchAccountDialog.vue';
 import GridAccountActions from '~/components/grid/AccountActions.vue';
 import GridLoadProgress from '~/components/grid/LoadProgress.vue';
 import ConfirmModal from '~/components/modal/Confirm.vue';
@@ -24,8 +25,8 @@ import { IMAGE_PROXY, websiteName } from '~/config';
 import { sharedGridOptions } from '~/config/shared-grid-options';
 import { deleteAccountData } from '~/store/v2';
 import { getArticleCache, hitCache } from '~/store/v2/article';
-import { getAllInfo, getInfoCache, importMpAccounts, type MpAccount } from '~/store/v2/info';
-import type { AccountManifest } from '~/types/account';
+import { getAllInfo, getInfoCache, importMpAccounts, type MpAccount, updateInfoCache } from '~/store/v2/info';
+import type { AccountManifest, MpAccount as MpAccountType } from '~/types/account';
 import type { Preferences } from '~/types/preferences';
 import { exportAccountJsonFile } from '~/utils/exporter';
 import { createBooleanColumnFilterParams, createDateColumnFilterParams } from '~/utils/grid';
@@ -57,6 +58,20 @@ accountEventBus.on(event => {
 });
 
 const searchAccountDialogRef = ref<typeof GlobalSearchAccountDialog | null>(null);
+const batchSearchAccountDialogRef = ref<typeof BatchSearchAccountDialog | null>(null);
+
+// 将 AccountInfo 转换为 MpAccount
+function accountInfoToMpAccount(account: any) {
+  return {
+    fakeid: account.fakeid,
+    completed: false,
+    count: 0,
+    articles: 0,
+    nickname: account.nickname,
+    round_head_img: account.round_head_img,
+    total_count: 0,
+  };
+}
 
 const addBtnLoading = ref(false);
 function addAccount() {
@@ -64,14 +79,100 @@ function addAccount() {
 
   searchAccountDialogRef.value!.open();
 }
+function addBatchAccounts() {
+  if (!checkLogin()) return;
+
+  batchSearchAccountDialogRef.value!.open();
+}
+
+// 单个账号添加（来自全局搜索）
 async function onSelectAccount(account: MpAccount) {
   addBtnLoading.value = true;
   await loadAccountArticle(account, false);
   await refresh();
   addBtnLoading.value = false;
   toast.success('公众号添加成功', `已成功添加公众号【${account.nickname}】，并同步了第一页的文章数据`);
-  // 通知 Credentials 面板按钮立即变更为“已添加”
   accountEventBus.emit('account-added', { fakeid: account.fakeid });
+}
+
+// 批量搜索模式下的单个账号添加
+async function onSelectBatchAccount(account: any) {
+  const accountData = accountInfoToMpAccount(account);
+  addBtnLoading.value = true;
+  try {
+    await loadAccountArticle(accountData, false);
+    await refresh();
+    toast.success('公众号添加成功', `已成功添加公众号【${accountData.nickname}】`);
+  } catch (e: any) {
+    toast.error('添加失败', e.message);
+  } finally {
+    addBtnLoading.value = false;
+  }
+  accountEventBus.emit('account-added', { fakeid: accountData.fakeid });
+
+  // 在账号添加完成后添加随机延迟，避免频繁调用
+  const delay = Math.floor(Math.random() * 2000) + 500; // 0.5-2.5秒随机延迟
+  await new Promise(resolve => setTimeout(resolve, delay));
+}
+
+// 处理批量添加完成事件
+function onBatchAdded(count: number) {
+  if (count > 0) {
+    toast.add({
+      color: 'green',
+      title: '批量添加完成',
+      description: `成功添加 ${count} 个公众号，开始同步文章...`,
+      icon: 'i-octicon:check-24',
+    });
+
+    // 延迟一段时间再开始同步，让用户看到成功消息
+    setTimeout(() => {
+      syncBatchAddedAccounts(count);
+    }, 1000);
+  }
+}
+
+// 同步批量添加的公众号文章，带随机延迟
+async function syncBatchAddedAccounts(count: number) {
+  if (!checkLogin()) return;
+
+  isCanceled.value = false;
+  addBtnLoading.value = true;
+
+  try {
+    // 从 IndexedDB 中获取刚添加的公众号列表
+    const allAccounts = await getAllInfo();
+    const recentAccounts = allAccounts.slice(-count); // 获取最后添加的 accounts
+
+    if (recentAccounts.length === 0) {
+      toast.add({
+        color: 'amber',
+        title: '提示',
+        description: '没有找到刚添加的公众号',
+        icon: 'i-octicon:info-24',
+      });
+      return;
+    }
+
+    // 逐个同步，带随机延迟
+    for (let i = 0; i < recentAccounts.length; i++) {
+      const account = recentAccounts[i];
+
+      // 添加前几个账号的随机延迟（避免同时触发）
+      if (i > 0) {
+        const delay = Math.floor(Math.random() * 3000) + 1000; // 1-4秒随机延迟
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+
+      await loadAccountArticle(account, false);
+    }
+
+    toast.success('同步完成', `已成功同步 ${recentAccounts.length} 个公众号的文章`);
+  } catch (e: any) {
+    toast.error('同步失败', e.message);
+  } finally {
+    addBtnLoading.value = false;
+  }
 }
 
 // 表示同步过程中是否执行了取消操作
@@ -84,7 +185,7 @@ const syncingRowId = ref<string | null>(null);
 
 const syncTimer = ref<number | null>(null);
 
-async function _load(account: MpAccount, begin: number, loadMore: boolean, promise: PromiseInstance) {
+async function _load(account: MpAccount, begin: number, loadMore: boolean, promise: PromiseInstance, skipDelay = false) {
   if (isCanceled.value) {
     isCanceled.value = false; // 这里需要将状态复位
     promise.reject(new Error('已取消同步'));
@@ -93,6 +194,12 @@ async function _load(account: MpAccount, begin: number, loadMore: boolean, promi
 
   syncingRowId.value = account.fakeid;
   isSyncing.value = true;
+
+  // 首次加载时添加随机延迟，防止 API 访问过快
+  if (begin === 0 && !skipDelay) {
+    const delay = Math.floor(Math.random() * 2000) + 500; // 0.5-2.5秒随机延迟
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
 
   const [articles, completed] = await getArticleList(account, begin);
   if (isCanceled.value) {
@@ -156,7 +263,8 @@ async function loadAccountArticle(account: MpAccount, loadMore = true) {
   return new Promise((resolve, reject) => {
     const promise: PromiseInstance = { resolve, reject };
 
-    _load(account, 0, loadMore, promise).catch(e => {
+    // 调用 _load 时跳过延时，因为延时已经在调用方处理了
+    _load(account, 0, loadMore, promise, true).catch(e => {
       syncingRowId.value = null;
       isSyncing.value = false;
 
@@ -176,7 +284,16 @@ async function loadSelectedAccountArticle() {
 
   try {
     const rows = getSelectedRows();
-    for (const account of rows) {
+    // 逐个同步，带随机延迟
+    for (let i = 0; i < rows.length; i++) {
+      const account = rows[i];
+
+      // 第一个不延时，后续的随机延时
+      if (i > 0) {
+        const delay = Math.floor(Math.random() * 3000) + 1000; // 1-4秒随机延迟
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+
       await loadAccountArticle(account);
     }
     toast.success(`已成功同步 ${rows.length} 个公众号`);
@@ -496,6 +613,9 @@ const { getActualDateRange } = useSyncDeadline();
         <UButton icon="i-lucide:user-plus" color="blue" :disabled="isDeleting || addBtnLoading" @click="addAccount">
           {{ addBtnLoading ? '添加中...' : '添加' }}
         </UButton>
+        <UButton icon="i-lucide:users" color="blue" :disabled="isDeleting" @click="addBatchAccounts">
+          批量添加
+        </UButton>
         <UButton icon="i-lucide:arrow-down-to-line" color="blue" :loading="importBtnLoading" @click="importAccount">
           批量导入
           <input ref="fileRef" type="file" accept=".json" class="hidden" @change="handleFileChange" />
@@ -549,5 +669,6 @@ const { getActualDateRange } = useSyncDeadline();
 
     <!-- 添加公众号弹框 -->
     <GlobalSearchAccountDialog ref="searchAccountDialogRef" @select:account="onSelectAccount" />
+    <BatchSearchAccountDialog ref="batchSearchAccountDialogRef" @select:account="onSelectBatchAccount" @batch:added="onBatchAdded" />
   </div>
 </template>

@@ -18,13 +18,37 @@ export default defineEventHandler(async event => {
     wx_header: process.env.NUXT_WECHAT_ABOUT_BIZ_WX_HEADER || '',
   };
 
+  // 从 header 中读取 x-wechat-key（优先级最高）
+  // 支持通过 x-wechat-key header 传递密钥
+  const xWechatKeyHeader = getHeader(event, 'x-wechat-key');
+
+  // 从 cookie 中读取 auth-key（自动从 KV 存储同步的 cookie）
+  const cookieHeader = getHeader(event, 'cookie');
+  let authKeyFromCookie: string | undefined;
+  if (cookieHeader) {
+    const cookies = cookieHeader.split(';');
+    for (const cookie of cookies) {
+      const parts = cookie.trim().split('=');
+      if (parts[0] === 'auth-key') {
+        authKeyFromCookie = parts.slice(1).join('=');
+        break;
+      }
+    }
+  }
+
+  // 优先级：URL key > x-wechat-key header > auth-key cookie > 环境变量
+  const wechatKey = key
+    || xWechatKeyHeader
+    || authKeyFromCookie
+    || process.env.NUXT_WECHAT_ABOUT_BIZ_KEY;
+
   // const rawHtml = fs.readFileSync('samples/aboutbiz/biz-Mzg3OTYzMDkzMg==.html', 'utf8');
   const rawHtml = await fetch(`https://mp.weixin.qq.com/mp/aboutbiz?${new URLSearchParams(query).toString()}`, {
     method: 'GET',
     headers: {
       'User-Agent': USER_AGENT,
       'x-wechat-uin': process.env.NUXT_WECHAT_ABOUT_BIZ_UIN || '',
-      'x-wechat-key': key || process.env.NUXT_WECHAT_ABOUT_BIZ_KEY || '',
+      'x-wechat-key': wechatKey || '',
     },
   }).then(resp => resp.text());
 

@@ -284,7 +284,7 @@ export const apis = [
     remark: '此接口不需要 API 密钥',
   },
   {
-    name: '查询公众号主体信息 (beta)',
+    name: '查询公众号主体信息 (authorinfo)',
     description: '根据公众号的 fakeid 查询主体信息',
     url: '/api/public/beta/authorinfo',
     method: 'GET',
@@ -311,7 +311,7 @@ export const apis = [
     remark: '此接口不需要 API 密钥',
   },
   {
-    name: '查询公众号主体信息 (beta)',
+    name: '查询公众号详细信息 (aboutbiz)',
     description: '根据公众号的 fakeid 查询主体信息',
     url: '/api/public/beta/aboutbiz',
     method: 'GET',

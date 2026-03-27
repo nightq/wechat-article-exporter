@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { Loader } from 'lucide-vue-next';
-import { getAccountList } from '~/apis';
+import { searchAccounts } from '~/apis';
 import LoginModal from '~/components/modal/Login.vue';
 import { ACCOUNT_LIST_PAGE_SIZE, ACCOUNT_TYPE } from '~/config';
 import type { AccountInfo } from '~/types/types';
@@ -86,7 +86,7 @@ async function loadData() {
   loading.value = true;
 
   try {
-    const [accounts, completed] = await getAccountList(begin, accountQuery.value);
+    const [accounts, completed] = await searchAccounts(begin, accountQuery.value);
     accountList.push(...accounts);
     begin += ACCOUNT_LIST_PAGE_SIZE;
     noMoreData.value = completed;
