@@ -27,6 +27,7 @@
 import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
 import { getTokenFromStore, getCookieFromStore } from '~/server/utils/CookieStore';
 import { logToFile } from '~/server/utils/log-file';
+import type { H3Event } from 'h3';
 import {
   createSyncTask,
   updateSyncTask,
@@ -213,13 +214,18 @@ async function getLatestArticles(
         token: token,
         lang: 'zh_CN',
         f: 'json',
-        ajax: '1',
+        ajax: 1,
       },
       parseJson: true,
     });
 
     console.log(`${logPrefix} 收到响应:`, result ? 'exists' : 'null');
-    logToFile(`${logPrefix} 收到响应: ${result ? 'exists' : 'null'}`);
+    console.log(`${logPrefix} 响应 base_resp:`, result?.base_resp);
+    console.log(`${logPrefix} 响应 msg_list:`, result?.msg_list ? 'exists' : 'null');
+    console.log(`${logPrefix} 响应 publish_page:`, result?.publish_page ? 'exists' : 'null');
+    console.log(`${logPrefix} 响应所有字段:`, result ? Object.keys(result).join(', ') : 'null');
+    logToFile(`${logPrefix} 收到响应: ${result ? 'exists' : 'null'}, base_resp=${JSON.stringify(result?.base_resp)}`);
+    logToFile(`${logPrefix} 响应字段: ${result ? Object.keys(result).join(', ') : 'null'}`);
 
     // 统一获取 msgList，支持 msg_list 和 publish_page 两种格式
     let msgList: any[] = [];
@@ -234,22 +240,49 @@ async function getLatestArticles(
         logToFile(`${logPrefix} msg_list JSON 解析失败: ${String(e)}`);
       }
     } else if (result && result.publish_page) {
+      // msg_list 为空，尝试使用 publish_page
+      console.log(`${logPrefix} 未收到 msg_list，尝试使用 publish_page`);
+      logToFile(`${logPrefix} 未收到 msg_list，尝试使用 publish_page`);
+      logToFile(`${logPrefix} publish_page 类型: ${typeof result.publish_page}`);
+
       try {
         const publishPageData = typeof result.publish_page === 'string'
           ? JSON.parse(result.publish_page)
           : result.publish_page;
 
+        console.log(`${logPrefix} publish_page 解析结果 keys:`, Object.keys(publishPageData).join(', '));
+        logToFile(`${logPrefix} publish_page 解析 keys: ${Object.keys(publishPageData).join(', ')}`);
+
+        // publish_page 可能包含 publish_list 字段
         if (publishPageData.publish_list) {
           msgList = Array.isArray(publishPageData.publish_list)
             ? publishPageData.publish_list
             : [publishPageData.publish_list];
           console.log(`${logPrefix} 从 publish_page.publish_list 获取文章, length:`, msgList.length);
           logToFile(`${logPrefix} 从 publish_page.publish_list 获取文章, length: ${msgList.length}`);
+        } else if (publishPageData.list) {
+          // 兼容其他可能的字段名
+          msgList = Array.isArray(publishPageData.list)
+            ? publishPageData.list
+            : [publishPageData.list];
+          console.log(`${logPrefix} 从 publish_page.list 获取文章, length:`, msgList.length);
+          logToFile(`${logPrefix} 从 publish_page.list 获取文章, length: ${msgList.length}`);
+        } else if (publishPageData.msg_list) {
+          // 也可能是直接放在 msg_list 字段
+          msgList = Array.isArray(publishPageData.msg_list)
+            ? publishPageData.msg_list
+            : [publishPageData.msg_list];
+          console.log(`${logPrefix} 从 publish_page.msg_list 获取文章, length:`, msgList.length);
+          logToFile(`${logPrefix} 从 publish_page.msg_list 获取文章, length: ${msgList.length}`);
         }
       } catch (e) {
         console.error(`${logPrefix} publish_page 解析失败:`, e);
         logToFile(`${logPrefix} publish_page 解析失败: ${String(e)}`);
       }
+    } else {
+      console.log(`${logPrefix} 错误: 未收到 msg_list 或 publish_page`);
+      logToFile(`${logPrefix} 错误: 未收到 msg_list 或 publish_page`);
+      logToFile(`${logPrefix} 可用字段: ${result ? Object.keys(result).join(', ') : 'null'}`);
     }
 
     if (msgList.length === 0) {
