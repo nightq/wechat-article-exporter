@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>批量同步 API 文档 - 微信公众号文章同步服务</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      padding: 40px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      font-size: 28px;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+      border-bottom: 2px solid #409eff;
+      padding-bottom: 16px;
+    }
+    
+    h2 {
+      font-size: 20px;
+      color: #2c3e50;
+      margin: 24px 0 12px;
+      padding-left: 12px;
+      border-left: 4px solid #409eff;
+    }
+    
+    h3 {
+      font-size: 16px;
+      color: #34495e;
+      margin: 16px 0 8px;
+    }
+    
+    .meta-info {
+      background: #f8f9fa;
+      padding: 16px;
+      border-radius: 6px;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    
+    .meta-info p {
+      margin: 4px 0;
+    }
+    
+    .meta-info strong {
+      color: #1a1a1a;
+    }
+    
+    .endpoint {
+      background: #1e293b;
+      color: #60a5fa;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-family: 'Monaco', 'Consolas', monospace;
+      display: inline-block;
+      margin: 8px 0;
+    }
+    
+    .method {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-weight: bold;
+      color: white;
+      font-size: 12px;
+    }
+    
+    .method.POST { background: #10b981; }
+    .method.GET { background: #3b82f6; }
+    
+    .code-block {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+    
+    .code-block .key { color: #9cdcfe; }
+    .code-block .string { color: #ce9178; }
+    .code-block .number { color: #b5cea8; }
+    .code-block .boolean { color: #569cd6; }
+    .code-block .null { color: #569cd6; }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #e4e7ed;
+    }
+    
+    th {
+      background: #f5f7fa;
+      font-weight: 600;
+      color: #333;
+    }
+    
+    tr:hover {
+      background: #f8f9fa;
+    }
+    
+    .note {
+      background: #fff7e6;
+      border-left: 4px solid #fa8c16;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    
+    .warning {
+      background: #fff1f0;
+      border-left: 4px solid #ff4d4f;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    
+    .success {
+      background: #f6ffed;
+      border-left: 4px solid #52c41a;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    
+    .param-table td:first-child {
+      font-family: 'Consolas', 'Monaco', monospace;
+      color: #1e293b;
+      font-weight: 600;
+    }
+    
+    .footer {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid #e4e7ed;
+      font-size: 13px;
+      color: #666;
+      text-align: center;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+    
+    .badge.required { background: #fef0f0; color: #f56c6c; }
+    .badge.optional { background: #f4f4f5; color: #6b7280; }
+    .badge.default { background: #f0f9ff; color: #0ea5e9; }
+    
+    pre {
+      margin: 0;
+    }
+    
+    .curl-example {
+      background: #f1f5f9;
+      padding: 12px;
+      border-radius: 6px;
+      border-left: 4px solid #94a3b8;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>批量同步 API 文档</h1>
+    <p style="color: #64748b; margin-bottom: 24px;">WeChat Article Exporter - ContentDB Integration</p>
+    
+    <div class="meta-info">
+      <p><strong>服务地址:</strong> <a href="http://192.168.77.91:3000" style="color: #409eff;">http://192.168.77.91:3000</a></p>
+      <p><strong>文档版本:</strong> 1.0</p>
+      <p><strong>最后更新:</strong> 2026-04-14</p>
+    </div>
+    
+    <h2>接口概述</h2>
+    <p>本服务提供批量同步微信公众号最新文章到 ContentDB 的功能。ContentDB 可以主动调用该 API 来触发同步任务。</p>
+    
+    <h2>1. 批量同步接口</h2>
+    <p>批量串行拉取所有已添加公众号的最新文章并同步到 ContentDB，支持任务进度追踪。</p>
+    
+    <p>
+      <span class="method POST">POST</span>
+      <span class="endpoint">/api/mp/batchSync</span>
+    </p>
+    
+    <h3>请求认证</h3>
+    <p>需要在请求头中添加 API Key 进行认证：</p>
+    <div class="code-block">
+<span class="key">Authorization</span>: <span class="string">Bearer {api_key}</span>
+    </div>
+    
+    <div class="note">
+      <strong>说明:</strong> 如果服务端未配置 API Key（<code>NUXT_CONTENTDB_API_KEY</code>为空），则允许所有请求（用于本地开发环境）。
+    </div>
+    
+    <h3>请求参数</h3>
+    <table class="param-table">
+      <thead>
+        <tr>
+          <th>参数</th>
+          <th>类型</th>
+          <th>必需</th>
+          <th>描述</th>
+          <th>默认值</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>count</td>
+          <td>number</td>
+          <td><span class="badge optional">可选</span></td>
+          <td>每个公众号拉取的文章数量</td>
+          <td><span class="badge default">2</span></td>
+        </tr>
+        <tr>
+          <td>fakeids</td>
+          <td>string[]</td>
+          <td><span class="badge optional">可选</span></td>
+          <td>指定要同步的公众号 fakeid 列表。不传则同步所有已添加的公众号。</td>
+          <td>所有公众号</td>
+        </tr>
+        <tr>
+          <td>autoTrigger</td>
+          <td>boolean</td>
+          <td><span class="badge optional">可选</span></td>
+          <td>是否为自动触发（用于任务日志标记）</td>
+          <td><span class="badge default">false</span></td>
+        </tr>
+        <tr>
+          <td>triggerTime</td>
+          <td>string</td>
+          <td><span class="badge optional">可选</span></td>
+          <td>触发时间（HH:mm 格式，例如 "09:00"）</td>
+          <td>-</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3>请求示例</h3>
+    <div class="code-block">
+<span class="key">POST</span> /api/mp/batchSync HTTP/1.1
+<span class="key">Content-Type</span>: application/json
+<span class="key">Authorization</span>: <span class="string">Bearer your-api-key</span>
+
+{
+  <span class="key">"count"</span>: <span class="number">2</span>,
+  <span class="key">"fakeids"</span>: [<span class="string">"MzA3NzAyMzMyMA=="</span>, <span class="string">"MzA3NzAyMzMyMA=="</span>],
+  <span class="key">"autoTrigger"</span>: <span class="boolean">false</span>,
+  <span class="key">"triggerTime"</span>: <span class="string">"09:00"</span>
+}
+    </div>
+    
+    <h3>响应格式</h3>
+    <table class="param-table">
+      <thead>
+        <tr>
+          <th>字段</th>
+          <th>类型</th>
+          <th>描述</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ret</td>
+          <td>number</td>
+          <td>返回码，0 表示成功，-1 表示失败</td>
+        </tr>
+        <tr>
+          <td>taskId</td>
+          <td>string</td>
+          <td>任务 ID，可用于查询任务进度和结果</td>
+        </tr>
+        <tr>
+          <td>total</td>
+          <td>number</td>
+          <td>总共处理的公众号数量</td>
+        </tr>
+        <tr>
+          <td>synced</td>
+          <td>number</td>
+          <td>成功同步的文章总数</td>
+        </tr>
+        <tr>
+          <td>failed</td>
+          <td>number</td>
+          <td>失败的公众号数量</td>
+        </tr>
+        <tr>
+          <td>errmsg</td>
+          <td>string</td>
+          <td>错误信息（失败时返回）</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3>成功响应示例</h3>
+    <div class="code-block">
+{
+  <span class="key">"ret"</span>: <span class="number">0</span>,
+  <span class="key">"taskId"</span>: <span class="string">"1713052800000-abc123def"</span>,
+  <span class="key">"total"</span>: <span class="number">5</span>,
+  <span class="key">"synced"</span>: <span class="number">10</span>,
+  <span class="key">"failed"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">""</span>
+}
+    </div>
+    
+    <h3>错误响应</h3>
+    
+    <div class="warning">
+      <strong>HTTP 401 Unauthorized</strong><br>
+      API Key 验证失败
+      <div class="code-block">
+{
+  "ret": -1,
+  "errmsg": "API Key 验证失败，请在请求头中添加 Authorization: Bearer {api_key}"
+}
+      </div>
+    </div>
+    
+    <div class="warning">
+      <strong>HTTP 429 Too Many Requests</strong><br>
+      请求过于频繁，已触发限流
+      <div class="code-block">
+{
+  "ret": -1,
+  "errmsg": "请求过于频繁，请稍后再试"
+}
+      </div>
+    </div>
+    
+    <div class="warning">
+      <strong>HTTP 401 Unauthorized</strong><br>
+      未登录或登录已过期
+      <div class="code-block">
+{
+  "ret": -1,
+  "errmsg": "未登录或登录已过期，请重新扫码登录"
+}
+      </div>
+    </div>
+    
+    <h3>CURL 调用示例</h3>
+    <div class="curl-example">
+curl -X POST http://192.168.77.91:3000/api/mp/batchSync \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer your-api-key" \
+  -d '{
+    "count": 2,
+    "autoTrigger": false,
+    "triggerTime": "09:00"
+  }'
+    </div>
+    
+    <h2>2. 任务查询接口</h2>
+    <p>查询批量同步任务的进度和结果详情。</p>
+    
+    <p>
+      <span class="method GET">GET</span>
+      <span class="endpoint">/api/mp/getBatchSyncTasks</span>
+    </p>
+    
+    <h3>查询参数</h3>
+    <table class="param-table">
+      <thead>
+        <tr>
+          <th>参数</th>
+          <th>类型</th>
+          <th>必需</th>
+          <th>描述</th>
+          <th>默认值</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>taskId</td>
+          <td>string</td>
+          <td><span class="badge optional">可选</span></td>
+          <td>任务 ID。如果提供，则返回单个任务的详细信息；否则返回任务列表</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>limit</td>
+          <td>number</td>
+          <td><span class="badge optional">可选</span></td>
+          <td>返回任务数量限制（仅查询列表时有效）</td>
+          <td><span class="badge default">50</span></td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3>任务状态说明</h3>
+    <table class="param-table">
+      <thead>
+        <tr>
+          <th>状态</th>
+          <th>描述</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>pending</td>
+          <td>任务已创建，等待处理</td>
+        </tr>
+        <tr>
+          <td>running</td>
+          <td>任务执行中</td>
+        </tr>
+        <tr>
+          <td>completed</td>
+          <td>任务已完成</td>
+        </tr>
+        <tr>
+          <td>failed</td>
+          <td>任务执行失败</td>
+        </tr>
+        <tr>
+          <td>cancelled</td>
+          <td>任务已取消</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3>响应格式（任务列表）</h3>
+    <div class="code-block">
+{
+  <span class="key">"ret"</span>: <span class="number">0</span>,
+  <span class="key">"data"</span>: [
+    {
+      <span class="key">"id"</span>: <span class="string">"1713052800000-abc123def"</span>,
+      <span class="key">"status"</span>: <span class="string">"completed"</span>,
+      <span class="key">"progress"</span>: <span class="number">100</span>,
+      <span class="key">"total"</span>: <span class="number">5</span>,
+      <span class="key">"synced"</span>: <span class="number">10</span>,
+      <span class="key">"failed"</span>: <span class="number">0</span>,
+      <span class="key">"results"</span>: [
+        {
+          <span class="key">"title"</span>: <span class="string">"文章标题"</span>,
+          <span class="key">"status"</span>: <span class="string">"success"</span>,
+          <span class="key">"id"</span>: <span class="number">123</span>,
+          <span class="key">"message"</span>: <span class="string">"同步成功"</span>
+        }
+      ],
+      <span class="key">"log"</span>: [
+        <span class="string">"[09:00:01] 任务开始，共 5 个公众号"</span>,
+        <span class="string">"[09:00:05] 开始处理: 公众号A"</span>
+      ],
+      <span class="key">"createdAt"</span>: <span class="number">1713052800000</span>,
+      <span class="key">"startedAt"</span>: <span class="number">1713052800100</span>,
+      <span class="key">"completedAt"</span>: <span class="number">1713052860000</span>,
+      <span class="key">"autoTrigger"</span>: <span class="boolean">false</span>,
+      <span class="key">"triggerTime"</span>: <span class="string">"09:00"</span>
+    }
+  ]
+}
+    </div>
+    
+    <h3>CURL 查询示例</h3>
+    <div class="curl-example">
+# 查询所有任务
+curl -X GET "http://192.168.77.91:3000/api/mp/getBatchSyncTasks?limit=10"
+
+# 查询单个任务
+curl -X GET "http://192.168.77.91:3000/api/mp/getBatchSyncTasks?taskId=1713052800000-abc123def"
+    </div>
+    
+    <h2>3. 同步流程说明</h2>
+    <div class="note">
+      <strong>重要说明:</strong>
+      <ol style="margin-left: 20px; margin-top: 8px;">
+        <li>系统会串行处理每个公众号，避免并发压力</li>
+        <li>每个公众号之间会有 5-15 秒的随机延迟</li>
+        <li>每篇文章都会记录同步结果到任务的 results 字段</li>
+        <li>任务日志会记录每个步骤的详细信息</li>
+        <li>文章数据按照 <a href="https://github.com/your-org/ContentCollectDB/blob/main/services/content-api/AI_INTEGRATION_GUIDE.md" style="color: #409eff;">ContentDB API 文档</a> 格式上传</li>
+      </ol>
+    </div>
+    
+    <h2>4. 配置说明</h2>
+    <p>服务端需要在环境变量中配置以下内容：</p>
+    <div class="code-block">
+# 内容库 API 地址
+NUXT_CONTENTDB_URL=http://localhost:8080/api
+
+# 内容库 API 认证密钥
+NUXT_CONTENTDB_API_KEY=your-contentdb-api-key
+
+# 批量同步自动触发时间（24小时制，HH:mm 格式）
+NUXT_BATCH_SYNC_AUTO_TRIGGER_TIME=09:00
+    </div>
+    
+    <h2>5. 定时自动触发</h2>
+    <p>如果配置了 <code>NUXT_BATCH_SYNC_AUTO_TRIGGER_TIME</code>，服务会在每天指定时间自动执行批量同步。</p>
+    
+    <div class="success">
+      <strong>自动触发功能:</strong> 系统会在每天 09:00 自动拉取所有公众号的最新文章并同步到 ContentDB。
+    </div>
+    
+    <h2>6. 常见问题</h2>
+    <div class="warning">
+      <strong>Q: 如何只同步特定的公众号？</strong><br>
+      A: 在请求体中传入 <code>fakeids</code> 数组，包含要同步的公众号 fakeid。
+    </div>
+    
+    <div class="warning">
+      <strong>Q: 如何查询同步结果？</strong><br>
+      A: 使用返回的 <code>taskId</code> 调用任务查询接口 <code>GET /api/mp/getBatchSyncTasks?taskId={taskId}</code>
+    </div>
+    
+    <div class="warning">
+      <strong>Q: 同步失败怎么办？</strong><br>
+      A: 检查任务的 <code>results</code> 字段获取每篇文章的同步状态，失败原因会记录在 <code>message</code> 字段中。
+    </div>
+    
+    <div class="warning">
+      <strong>Q: 有请求频率限制吗？</strong><br>
+      A: 是的，系统会根据客户端 IP 进行限流。如果返回 429 错误，请稍后再试。
+    </div>
+    
+    <div class="footer">
+      <p>© 2026 微信公众号文章导出服务 | <a href="http://192.168.77.91:3000" style="color: #409eff;">返回服务首页</a></p>
+      <p style="margin-top: 8px; color: #999;">如有问题，请联系开发团队</p>
+    </div>
+  </div>
+</body>
+</html>

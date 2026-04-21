@@ -12,7 +12,9 @@ import type {
 import { AgGridVue } from 'ag-grid-vue3';
 import { defu } from 'defu';
 import { formatTimeStamp } from '#shared/utils/helpers';
-import { getArticleList } from '~/apis';
+import { getArticleList, getLatest5Articles, syncToContentDB } from '~/apis';
+import { db } from '~/store/v2/db';
+import type { SyncTask } from '~/store/v2/sync-task';
 import GlobalSearchAccountDialog from '~/components/global/SearchAccountDialog.vue';
 import BatchSearchAccountDialog from '~/components/global/BatchSearchAccountDialog.vue';
 import GridAccountActions from '~/components/grid/AccountActions.vue';
@@ -24,7 +26,7 @@ import useLoginCheck from '~/composables/useLoginCheck';
 import { IMAGE_PROXY, websiteName } from '~/config';
 import { sharedGridOptions } from '~/config/shared-grid-options';
 import { deleteAccountData } from '~/store/v2';
-import { getArticleCache, hitCache } from '~/store/v2/article';
+import { getArticleCache, hitCache, updateArticleCache } from '~/store/v2/article';
 import { getAllInfo, getInfoCache, importMpAccounts, type MpAccount, updateInfoCache } from '~/store/v2/info';
 import type { AccountManifest, MpAccount as MpAccountType } from '~/types/account';
 import type { Preferences } from '~/types/preferences';
@@ -59,6 +61,75 @@ accountEventBus.on(event => {
 
 const searchAccountDialogRef = ref<typeof GlobalSearchAccountDialog | null>(null);
 const batchSearchAccountDialogRef = ref<typeof BatchSearchAccountDialog | null>(null);
+
+// 批量同步所有已添加的公众号
+const batchSyncLoading = ref(false);
+const syncToRemoteLoading = ref(false);
+
+async function syncAccountsToRemote() {
+  syncToRemoteLoading.value = true;
+  try {
+    // 1. 从 IndexedDB 读取所有公众号
+    const accounts = await db.info.toArray();
+    if (accounts.length === 0) {
+      toast.error('本地没有公众号数据', '请先在本地添加公众号');
+      return;
+    }
+
+    toast.info('正在同步...', `正在将 ${accounts.length} 个公众号推送到远端`);
+
+    // 2. 推送到远端 KV
+    const res = await fetch('/api/debug/sync-accounts-to-kv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accounts }),
+    });
+
+    const result = await res.json();
+
+    if (result.status === 'ok') {
+      toast.success('同步成功', `成功推送 ${result.synced_count} 个公众号`);
+    } else {
+      toast.error('同步失败', result.error || '未知错误');
+    }
+  } catch (e: any) {
+    toast.error('同步异常', e.message);
+  } finally {
+    syncToRemoteLoading.value = false;
+  }
+}
+async function batchSyncAllAccounts() {
+  if (!checkLogin()) return;
+
+  try {
+    batchSyncLoading.value = true;
+
+    const result = await $fetch<any>('/api/mp/batchSync', {
+      method: 'POST',
+      body: {
+        autoTrigger: false,
+      },
+      ignoreResponseError: true,
+    });
+
+    if (result.ret === 0) {
+      toast.add({
+        color: 'green',
+        title: '批量同步任务已启动',
+        description: `任务ID: ${result.taskId}`,
+        icon: 'i-octicon:check-24',
+      });
+      // 刷新任务列表
+      await getBatchSyncTasks();
+    } else {
+      toast.error('批量同步失败', result.errmsg || '未知错误');
+    }
+  } catch (e: any) {
+    toast.error('批量同步失败', e.message);
+  } finally {
+    batchSyncLoading.value = false;
+  }
+}
 
 // 将 AccountInfo 转换为 MpAccount
 function accountInfoToMpAccount(account: any) {
@@ -201,7 +272,7 @@ async function _load(account: MpAccount, begin: number, loadMore: boolean, promi
     await new Promise(resolve => setTimeout(resolve, delay));
   }
 
-  const [articles, completed] = await getArticleList(account, begin);
+  const [articles = [], completed] = await getArticleList(account, begin);
   if (isCanceled.value) {
     isCanceled.value = false;
     promise.reject(new Error('已取消同步'));
@@ -223,7 +294,7 @@ async function _load(account: MpAccount, begin: number, loadMore: boolean, promi
   const lastArticle = articles.at(-1);
   if (lastArticle && lastArticle.create_time < account.last_update_time!) {
     if (await hitCache(account.fakeid, lastArticle.create_time)) {
-      const cachedArticles = await getArticleCache(account.fakeid, lastArticle.create_time);
+      const cachedArticles = (await getArticleCache(account.fakeid, lastArticle.create_time)) || [];
 
       // 更新 begin 参数
       const count = cachedArticles.filter(article => article.itemidx === 1).length;
@@ -274,6 +345,54 @@ async function loadAccountArticle(account: MpAccount, loadMore = true) {
       reject(e);
     });
   });
+}
+
+// 同步指定公众号的最新 N 篇文章
+async function loadAccountLatest5Articles(account: MpAccount, count: number = 2) {
+  if (!checkLogin()) return;
+
+  try {
+    isCanceled.value = false;
+    // 传入公众号名字和文章数量
+    const result = await getLatest5Articles(account.nickname, count);
+
+    if (result.ret === 0) {
+      // 更新文章缓存
+      const articles = result.articles || [];
+      if (articles.length > 0) {
+        // 格式化为 AppMsgEx 类型
+        const formattedArticles = articles.map((article: any) => ({
+          appmsgid: article.appmsgid,
+          itemidx: article.itemidx,
+          title: article.title,
+          create_time: article.create_time,
+          update_time: article.update_time,
+          digest: article.digest,
+          author: article.author,
+          link: article.link,
+          cover: article.cover,
+          is_deleted: article.is_deleted || false,
+        }));
+        // 写入缓存
+        // @ts-expect-error internal function
+        await updateArticleCache(account, {
+          publish_page: JSON.stringify({
+            total_count: formattedArticles.length,
+            publish_list: formattedArticles.map(a => ({
+              publish_info: JSON.stringify({
+                appmsgex: [a]
+              })
+            }))
+          })
+        });
+      }
+      toast.success('同步最新文章完成', `公众号【${account.nickname}】的最新${count}篇文章已同步`);
+    } else {
+      toast.error('同步失败', result.errmsg || '获取文章失败');
+    }
+  } catch (e: any) {
+    toast.error('同步失败', e.message);
+  }
 }
 
 // 同步所有公众号
@@ -435,6 +554,32 @@ const columnDefs = ref<ColDef[]>([
             toast.error('同步失败', e.message);
           });
       },
+      onSyncLatest5: (params: ICellRendererParams) => {
+        if (!checkLogin()) return;
+
+        loadAccountLatest5Articles(params.data);
+      },
+      onSyncToContentDB: async (params: ICellRendererParams) => {
+        if (!checkLogin()) return;
+
+        try {
+          isCanceled.value = false;
+          const result = await syncToContentDB(params.data.nickname, 5);
+
+          if (result.ret === 0) {
+            toast.add({
+              color: 'green',
+              title: '同步完成',
+              description: `公众号【${params.data.nickname}】已同步 ${result.synced_count} 篇文章到内容库`,
+              icon: 'i-octicon:check-24',
+            });
+          } else {
+            toast.error('同步失败', result.errmsg || '未知错误');
+          }
+        } catch (e: any) {
+          toast.error('同步失败', e.message);
+        }
+      },
       onStop: (params: ICellRendererParams) => {
         isCanceled.value = true;
         if (syncTimer.value) {
@@ -571,6 +716,16 @@ async function handleFileChange(evt: Event) {
 
       await importMpAccounts(infos);
       await refresh();
+
+      // 自动同步到服务端 KV
+      try {
+        await $fetch('/api/debug/sync-accounts-to-kv', {
+          method: 'POST',
+          body: { accounts: infos },
+        });
+      } catch (e) {
+        console.error('同步公众号到服务端失败:', e);
+      }
     } catch (error) {
       console.error('导入公众号时 JSON 解析失败:', error);
       toast.error('导入公众号', (error as Error).message);
@@ -630,14 +785,25 @@ const { getActualDateRange } = useSyncDeadline();
           批量导出
         </UButton>
         <UButton
+          icon="i-lucide:cloud-upload"
+          color="green"
+          variant="outline"
+          :loading="syncToRemoteLoading"
+          @click="syncAccountsToRemote"
+          title="将本地 IndexedDB 中的所有公众号推送到服务端 KV"
+        >
+          推送本地到远端
+        </UButton>
+        <UButton
           color="rose"
           icon="i-lucide:user-minus"
           class="disabled:opacity-35"
           :loading="isDeleting"
           :disabled="!hasSelectedRows"
           @click="deleteSelectedAccounts"
-          >删除</UButton
         >
+          删除
+        </UButton>
         <UButton
           color="black"
           icon="i-heroicons:arrow-path-rounded-square-20-solid"

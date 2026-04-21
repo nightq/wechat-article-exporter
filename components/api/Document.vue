@@ -32,7 +32,7 @@ const host = window.location.protocol + '//' + window.location.host;
   <div class="space-y-5">
     <h2 class="flex items-center space-x-3 text-2xl font-semibold font-serif py-2">
       <span>{{ index }}. {{ name }}</span>
-      <ApiDebugModal :initial-selected="name" />
+      <DebugModal :initial-selected="name" />
     </h2>
 
     <div>

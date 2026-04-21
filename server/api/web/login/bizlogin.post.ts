@@ -5,6 +5,8 @@ import { proxyMpRequest } from '~/server/utils/proxy-request';
 
 export default defineEventHandler(async event => {
   const cookie = getCookiesFromRequest(event);
+  const query = getQuery(event);
+  const sid = query.sid as string || '';
 
   const payload: Record<string, string | number> = {
     userlang: 'zh_CN',
@@ -17,6 +19,7 @@ export default defineEventHandler(async event => {
     lang: 'zh_CN',
     f: 'json',
     ajax: 1,
+    sessionid: sid ? parseInt(sid) : undefined,
   };
 
   const response: Response = await proxyMpRequest({

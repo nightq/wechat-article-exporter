@@ -43,5 +43,6 @@ export default () => {
     warning,
     success,
     error,
+    add: (opts: any) => toast.add(opts),
   };
 };

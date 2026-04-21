@@ -6,6 +6,8 @@
 .cache
 dist
 
+.serena
+
 # Node dependencies
 node_modules
 
@@ -35,3 +37,5 @@ samples/**/output
 
 # samples/aboutbiz - debug HTML cache files
 samples/aboutbiz/*.html
+# test results
+test-results/

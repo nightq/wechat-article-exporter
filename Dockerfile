@@ -11,15 +11,14 @@ WORKDIR /app
 
 # 复制 package.json 和 lock 文件，安装依赖
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile --production=true && yarn cache clean
+RUN yarn install --frozen-lockfile --production=false && yarn cache clean
 
 # 复制源代码
 COPY . .
 
 # 构建 Nuxt 应用（生成 .output 目录）
-ENV NODE_ENV=production \
-    NITRO_KV_DRIVER=fs \
-    NITRO_KV_BASE=.data/kv
+# 增加 Node.js 内存限制
+ENV NODE_OPTIONS=--max-old-space-size=4096
 
 RUN yarn build
 
@@ -42,6 +41,8 @@ WORKDIR /app
 
 # 复制构建输出
 COPY --from=build-env /app/.output ./
+COPY --from=build-env /app/node_modules ./node_modules
+COPY --from=build-env /app/package.json ./
 
 # 创建 KV 存储目录并设置权限（以 root 运行，确保 node 用户可写）
 RUN mkdir -p .data/kv && chown -R node:node /app

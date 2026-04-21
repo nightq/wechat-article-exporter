@@ -43,7 +43,7 @@ export async function getArticleList(
 
   if (resp.base_resp.ret === 0) {
     const publish_page: PublishPage = JSON.parse(resp.publish_page);
-    const publish_list = publish_page.publish_list.filter(item => !!item.publish_info);
+    const publish_list = (publish_page.publish_list || []).filter(item => !!item.publish_info);
 
     // 返回的文章数量为0就表示已加载完毕
     const isCompleted = publish_list.length === 0;
@@ -206,6 +206,42 @@ export async function getLatestArticles(fakeid: string, count = 10): Promise<{ r
     method: 'POST',
     body: {
       fakeid,
+      count,
+    },
+  });
+
+  return result;
+}
+
+/**
+ * 获取公众号最新文章
+ * @param name 公众号名字（必须）
+ * @param count 获取文章数量（可选，默认2）
+ * @returns 文章列表
+ */
+export async function getLatest5Articles(name: string, count?: number): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
+  const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>('/api/mp/getLatest5Articles', {
+    method: 'GET',
+    query: {
+      name,
+      count: count ? count.toString() : undefined,
+    },
+  });
+
+  return result;
+}
+
+/**
+ * 同步公众号最新 N 篇文章到第三方内容库
+ * @param name 公众号名字
+ * @param count 文章数量，默认 5
+ * @returns 同步结果
+ */
+export async function syncToContentDB(name: string, count = 5): Promise<{ ret: number; errmsg?: string; account?: any; synced_count: number; failed_count: number; results: any[] }> {
+  const result = await request<{ ret: number; errmsg?: string; account?: any; synced_count: number; failed_count: number; results: any[] }>('/api/mp/syncToContentDB', {
+    method: 'POST',
+    body: {
+      name,
       count,
     },
   });

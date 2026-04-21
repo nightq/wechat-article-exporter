@@ -1,0 +1,25 @@
+services:
+  wechat-exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wechat-exporter
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=3000
+      - NITRO_KV_DRIVER=fs
+      - NITRO_KV_BASE=/app/.data/kv
+      # 可选：配置环境变量
+      # - NUXT_AGGRID_LICENSE=your_license_key
+      # - NUXT_SENTRY_DSN=your_sentry_dsn
+    volumes:
+      - ./data/kv:/app/.data/kv
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

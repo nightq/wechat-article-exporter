@@ -74,3 +74,167 @@ Nuxt UI v2 + TailwindCSS 提供组件和样式。AG Grid Enterprise 用于文章
 - `NITRO_KV_BASE` — KV 数据目录（默认：`.data/kv`）
 - `NUXT_DEBUG_MP_REQUEST` — 开启微信代理请求调试（仅开发环境）
 - `DEBUG_KEY` — 调试端点认证密钥
+- `NUXT_CONTENTDB_URL` — 内容库 API 地址（默认：`http://localhost:8080/api`）
+- `NUXT_CONTENTDB_API_KEY` — 内容库 API 认证密钥（可选）
+
+---
+
+## 功能说明
+
+### 同步到内容库
+
+将微信公众号的最新文章同步到第三方内容库 (ContentCollectDB)。
+
+#### 使用方法
+
+1. 在公众号列表页面，点击操作列的蓝色数据库图标按钮
+2. 系统将同步最新 5 篇文章到配置的内容库
+
+#### 配置项
+
+在 `.env` 文件中配置内容库地址：
+
+```bash
+# 内容库 API 地址
+NUXT_CONTENTDB_URL=http://localhost:8080/api
+
+# 内容库 API 认证密钥（如果内容库配置了 API_KEY）
+NUXT_CONTENTDB_API_KEY=your-api-key
+```
+
+#### 数据格式
+
+同步的文章数据包含以下字段：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| title | string | 文章标题 |
+| content | string | 文章摘要 (digest) |
+| originalUrl | string | 原始文章链接 |
+| tags | array | 标签数组，包含"微信公众号"和公众号名称 |
+| metadata | object | 元数据，包含作者、封面、appmsgid、创建时间等 |
+
+#### API 端点
+
+- **后端 API**: `POST /api/mp/syncToContentDB`
+- **前端 API**: `syncToContentDB(name: string, count = 5)`
+
+#### 响应格式
+
+```json
+{
+  "ret": 0,
+  "account": {
+    "fakeid": "MzA3NzAyMzMyMA==",
+    "nickname": "公众号名称"
+  },
+  "synced_count": 5,
+  "failed_count": 0,
+  "results": [
+    {
+      "title": "文章标题",
+      "status": "success",
+      "id": 123,
+      "message": "同步成功"
+    }
+  ]
+}
+```
+
+---
+
+### 批量同步到内容库
+
+批量串行拉取所有已添加公众号的最新文章并同步到 ContentDB，支持任务进度追踪和定时自动触发。
+
+#### 使用方法
+
+**方式一：ContentDB 主动调用 API**
+
+```bash
+curl -X POST http://192.168.77.91:3000/api/mp/batchSync \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer your-api-key" \
+  -d '{
+    "count": 2,
+    "autoTrigger": false,
+    "triggerTime": "09:00"
+  }'
+```
+
+**方式二：前端界面触发**
+
+1. 在公众号列表页面，点击"批量同步"按钮
+2. 任务将在后台执行，可在"任务历史"中查看进度
+
+#### 配置项
+
+在 `.env` 文件中配置：
+
+```bash
+# 内容库 API 地址
+NUXT_CONTENTDB_URL=http://localhost:8080/api
+
+# 内容库 API 认证密钥（如果内容库配置了 API_KEY）
+NUXT_CONTENTDB_API_KEY=your-api-key
+
+# 批量同步自动触发时间（24小时制，HH:mm 格式）
+# 留空则不自动触发
+NUXT_BATCH_SYNC_AUTO_TRIGGER_TIME=09:00
+```
+
+#### 请求参数
+
+| 参数 | 类型 | 必需 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| count | number | 否 | 2 | 每个公众号拉取的文章数量 |
+| fakeids | string[] | 否 | 所有公众号 | 指定要同步的公众号 fakeid 列表 |
+| autoTrigger | boolean | 否 | false | 是否为自动触发（用于任务标记） |
+| triggerTime | string | 否 | - | 触发时间（HH:mm 格式） |
+
+#### 响应格式
+
+```json
+{
+  "ret": 0,
+  "taskId": "1713052800000-abc123def",
+  "total": 5,
+  "synced": 10,
+  "failed": 0
+}
+```
+
+#### 任务查询
+
+查询任务进度和结果详情：
+
+```bash
+# 查询所有任务
+GET /api/mp/getBatchSyncTasks?limit=50
+
+# 查询单个任务
+GET /api/mp/getBatchSyncTasks?taskId=1713052800000-abc123def
+```
+
+#### 任务状态说明
+
+| 状态 | 说明 |
+|------|------|
+| pending | 任务已创建，等待处理 |
+| running | 任务执行中 |
+| completed | 任务已完成 |
+| failed | 任务执行失败 |
+| cancelled | 任务已取消 |
+
+#### 同步特性
+
+- **串行处理**：逐个处理公众号，避免并发压力
+- **随机延迟**：每个公众号之间延迟 5-15 秒
+- **进度追踪**：实时更新任务进度和结果
+- **日志记录**：详细的操作日志便于调试
+- **定时触发**：支持每天指定时间自动执行
+
+#### API 端点
+
+- **批量同步**: `POST /api/mp/batchSync`
+- **任务查询**: `GET /api/mp/getBatchSyncTasks`

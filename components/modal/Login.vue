@@ -9,6 +9,7 @@ const loading = ref(false);
 const msg = ref('');
 
 const checkTimer = ref<number | null>(null);
+const loginSid = ref<string>('');
 
 const loginAccount = useLoginAccount();
 
@@ -30,10 +31,15 @@ function closeModal() {
  */
 async function newLoginSession() {
   const sid = new Date().getTime().toString() + Math.floor(Math.random() * 100);
-  const resp = await request<StartLoginResult>(`/api/web/login/session/${sid}`, { method: 'POST' });
+  const resp = await request<StartLoginResult>(`/api/web/login/session`, {
+    method: 'POST',
+    body: { sid }
+  });
   if (!resp || !resp.base_resp || resp.base_resp.ret !== 0) {
     throw new Error(`${resp?.base_resp?.err_msg || '获取登录会话失败'}`);
   }
+  loginSid.value = sid;
+  console.log('[Login] 新登录会话创建成功, sid:', sid);
 }
 
 // 获取登录二维码
@@ -42,7 +48,7 @@ async function getQrcode() {
     loading.value = true;
     msg.value = '获取登录二维码';
     await newLoginSession();
-    qrcodeSrc.value = `/api/web/login/getqrcode?rnd=${Math.random()}`;
+    qrcodeSrc.value = `/api/web/login/getqrcode?rnd=${Math.random()}&sid=${loginSid.value}`;
     msg.value = '';
 
     // 启动计时器开始轮训检查
@@ -65,7 +71,7 @@ function _check() {
 
 // 检查二维码扫描状态
 async function checkQrcodeStatus() {
-  const resp = await request<ScanLoginResult>('/api/web/login/scan');
+  const resp = await request<ScanLoginResult>(`/api/web/login/scan?sid=${loginSid.value}`);
   if (resp && resp.base_resp && resp.base_resp.ret === 0) {
     switch (resp.status) {
       case 0:
@@ -105,7 +111,7 @@ async function checkQrcodeStatus() {
 async function bizLogin() {
   try {
     loading.value = true;
-    const resp = await request<LoginAccount>('/api/web/login/bizlogin', {
+    const resp = await request<LoginAccount>(`/api/web/login/bizlogin?sid=${loginSid.value}`, {
       method: 'POST',
     });
     if (resp.err) {

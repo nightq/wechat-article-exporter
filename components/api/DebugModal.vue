@@ -107,8 +107,21 @@ function submit() {
 
   fetch(finalUrl, fetchOptions)
     .then((resp) => {
+      // 即使是错误状态码，也尝试读取响应内容
       if (!resp.ok) {
-        throw new Error(`HTTP error! status: ${resp.status}`);
+        // 读取错误响应内容
+        return resp.text().then((text) => {
+          let errorMsg = `HTTP error! status: ${resp.status}`;
+          try {
+            const data = JSON.parse(text);
+            errorMsg = data.errmsg || data.message || errorMsg;
+          } catch (e) {
+            if (text) {
+              errorMsg = text.substring(0, 200) || errorMsg;
+            }
+          }
+          throw new Error(errorMsg);
+        });
       }
       if (resp.headers.get('content-type')?.includes('application/json')) {
         return resp.json();

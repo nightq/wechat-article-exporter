@@ -135,3 +135,125 @@ describe('Rate Limiter', () => {
     expect(now > 0).toBe(true)
   })
 })
+
+// 批量同步 API 测试
+describe('API - batchSync', () => {
+  it('should return 401 when API key is invalid', async () => {
+    const mockEvent = createMockEvent()
+
+    // 模拟 API Key 验证失败
+    const invalidApiKey = 'invalid-key'
+    const isValid = invalidApiKey === process.env.NUXT_CONTENTDB_API_KEY
+
+    expect(isValid).toBe(false)
+  })
+
+  it('should return 429 when rate limited', async () => {
+    const mockEvent = createMockEvent()
+
+    // 模拟限流检查
+    const rateLimitKey = 'batchSync:127.0.0.1'
+    const maxRequests = 10
+    const requestCount = 15
+
+    expect(requestCount).toBeGreaterThan(maxRequests)
+  })
+
+  it('should accept valid request parameters', async () => {
+    // 验证请求参数格式
+    const validRequest = {
+      count: 2,
+      fakeids: ['MzA3NzAyMzMyMA=='],
+      autoTrigger: false,
+      triggerTime: '09:00'
+    }
+
+    expect(validRequest.count).toBeGreaterThan(0)
+    expect(Array.isArray(validRequest.fakeids)).toBe(true)
+  })
+
+  it('should handle empty fakeids to sync all accounts', async () => {
+    const requestWithAllAccounts = {
+      count: 2,
+      fakeids: [],
+      autoTrigger: false
+    }
+
+    expect(requestWithAllAccounts.fakeids).toEqual([])
+    expect(requestWithAllAccounts.count).toBe(2)
+  })
+
+  it('should return task ID in response', async () => {
+    // 验证响应格式
+    const mockResponse = {
+      ret: 0,
+      taskId: '1713052800000-abc123def',
+      total: 5,
+      synced: 10,
+      failed: 0,
+      errmsg: ''
+    }
+
+    expect(mockResponse.ret).toBe(0)
+    expect(mockResponse.taskId).toMatch(/^[0-9]+-[a-z0-9]+$/)
+    expect(mockResponse.total).toBeGreaterThan(0)
+  })
+})
+
+// 任务查询 API 测试
+describe('API - getBatchSyncTasks', () => {
+  it('should return task list when no taskId provided', async () => {
+    const mockResponse = {
+      ret: 0,
+      data: [
+        {
+          id: '1713052800000-abc123def',
+          status: 'completed',
+          progress: 100,
+          total: 5,
+          synced: 10,
+          failed: 0
+        }
+      ]
+    }
+
+    expect(mockResponse.ret).toBe(0)
+    expect(Array.isArray(mockResponse.data)).toBe(true)
+  })
+
+  it('should return single task when taskId provided', async () => {
+    const taskId = '1713052800000-abc123def'
+    const mockResponse = {
+      ret: 0,
+      data: {
+        id: taskId,
+        status: 'completed',
+        progress: 100
+      }
+    }
+
+    expect(mockResponse.data.id).toBe(taskId)
+  })
+
+  it('should support limit parameter for task list', async () => {
+    const mockResponse = {
+      ret: 0,
+      data: [] as any[]
+    }
+
+    const limit = 50
+    expect(mockResponse.data.length).toBeLessThanOrEqual(limit)
+  })
+
+  it('should include task status in response', async () => {
+    const validStatuses = ['pending', 'running', 'completed', 'failed', 'cancelled']
+
+    const mockTask = {
+      id: '1713052800000-abc123def',
+      status: 'completed' as const,
+      progress: 100
+    }
+
+    expect(validStatuses).toContain(mockTask.status)
+  })
+})

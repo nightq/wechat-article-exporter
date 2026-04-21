@@ -9,6 +9,7 @@ import type { MpAccount } from './info';
 import type { Metadata } from './metadata';
 import type { ResourceAsset } from './resource';
 import type { ResourceMapAsset } from './resource-map';
+import type { SyncTask } from './sync-task';
 
 const db = new Dexie('exporter.wxdown.online') as Dexie & {
   article: Table<ArticleAsset, string>;
@@ -21,6 +22,7 @@ const db = new Dexie('exporter.wxdown.online') as Dexie & {
   metadata: EntityTable<Metadata, 'url'>;
   resource: EntityTable<ResourceAsset, 'url'>;
   'resource-map': EntityTable<ResourceMapAsset, 'url'>;
+  syncTasks: EntityTable<SyncTask, string>;
 };
 
 db.version(1).stores({
@@ -49,6 +51,10 @@ db.version(2).stores({
 
 db.version(3).stores({
   debug: 'url, fakeid',
+});
+
+db.version(4).stores({
+  syncTasks: 'id, status, createdAt',
 });
 
 export { db };

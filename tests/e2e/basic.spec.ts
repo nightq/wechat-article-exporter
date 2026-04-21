@@ -6,26 +6,31 @@ const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3000'
 test.describe('WeChat Article Exporter E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(BASE_URL)
+    // 等待页面加载完成
+    await page.waitForLoadState('networkidle')
   })
 
   test('should display login button when not logged in', async ({ page }) => {
-    // 检查登录按钮 - 使用 text content 匹配
-    const loginButton = page.getByRole('button', { name: /登录公众号/i })
-    await expect(loginButton).toBeVisible()
+    // 检查登录按钮 - 使用文本内容匹配
+    const loginButton = page.getByText('登录公众号')
+    await expect(loginButton).toBeVisible({ timeout: 10000 })
   })
 
   test('should have footer with storage usage', async ({ page }) => {
-    // 检查页脚 - 使用 role footer
-    const footer = page.getByRole('contentinfo')
-    await expect(footer).toBeVisible()
+    // 检查页脚 - 使用 CSS 选择器匹配 footer 元素
+    const footer = page.locator('footer')
+    await expect(footer).toBeVisible({ timeout: 10000 })
+
+    // 检查存储使用文字
+    const storageText = page.getByText(/本地数据库占用|storage/i)
+    await expect(storageText).toBeVisible({ timeout: 10000 })
   })
 })
 
 test.describe('Search Functionality', () => {
   test('should open search dialog', async ({ page }) => {
-    // 启动开发服务器后，打开搜索对话框
-    // 这里需要根据实际 UI 调整选择器
     await page.goto(BASE_URL)
+    await page.waitForLoadState('networkidle')
 
     // 验证页面加载
     await expect(page.locator('body')).toBeVisible()
@@ -43,6 +48,7 @@ test.describe('Search Functionality', () => {
 test.describe('Account Management', () => {
   test('should handle account list', async ({ page }) => {
     await page.goto(BASE_URL)
+    await page.waitForLoadState('networkidle')
 
     // 验证页面结构
     await expect(page.locator('body')).toBeVisible()

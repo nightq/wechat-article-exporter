@@ -199,7 +199,52 @@ export async function getAccountNameByFakeid(fakeid: string): Promise<string | n
 }
 
 /**
- * 批量导入公众号
+ * 安全合并公众号信息到 KV（不覆盖已有统计数据）
+ * @param mpAccounts
+ */
+export async function safeUpsertMpAccounts(mpAccounts: MpAccount[]): Promise<void> {
+  const kv = useStorage('kv');
+  const allKeys = await kv.get<string[]>('info:all_keys') || [];
+
+  for (const mpAccount of mpAccounts) {
+    if (!mpAccount.fakeid || !FAKEID_REGEX.test(mpAccount.fakeid)) continue;
+
+    const key = `info:${mpAccount.fakeid}`;
+    const existing = await kv.get<InfoKVValue>(key);
+
+    let newValue: InfoKVValue;
+
+    if (existing) {
+      newValue = {
+        ...existing,
+        nickname: mpAccount.nickname || existing.nickname,
+        round_head_img: mpAccount.round_head_img || existing.round_head_img,
+      };
+    } else {
+      newValue = {
+        fakeid: mpAccount.fakeid,
+        completed: false,
+        count: 0,
+        articles: 0,
+        total_count: 0,
+        nickname: mpAccount.nickname,
+        round_head_img: mpAccount.round_head_img,
+        create_time: Math.round(Date.now() / 1000),
+        update_time: Math.round(Date.now() / 1000),
+      };
+      if (!allKeys.includes(mpAccount.fakeid)) {
+        allKeys.push(mpAccount.fakeid);
+      }
+    }
+
+    await kv.set(key, newValue, { expirationTtl: 60 * 60 * 24 * 30 });
+  }
+
+  await kv.set('info:all_keys', allKeys, { expirationTtl: 60 * 60 * 24 * 30 });
+}
+
+/**
+ * 批量导入公众号（重置模式，用于手动导入）
  * @param mpAccounts
  */
 export async function importMpAccounts(mpAccounts: MpAccount[]): Promise<void> {

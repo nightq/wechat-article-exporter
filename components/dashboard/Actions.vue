@@ -6,6 +6,27 @@ import { docsWebSite } from '~/config';
 import { gotoLink } from '~/utils';
 
 const modal = useModal();
+const toast = useToast();
+
+// Sync to ContentDB
+async function triggerBatchSync() {
+  try {
+    toast.add({ title: '正在触发批量同步...', description: '后台正在处理，请稍后查看任务历史', color: 'blue' });
+    const response = await $fetch<any>('/api/mp/batchSync', {
+      method: 'POST',
+      body: { count: 2 },
+      ignoreResponseError: true,
+    });
+
+    if (response.ret === 0) {
+      toast.add({ title: '同步任务已创建', description: `共处理 ${response.total} 个公众号`, color: 'green' });
+    } else {
+      toast.add({ title: '同步失败', description: response.errmsg || '未知错误', color: 'red' });
+    }
+  } catch (e: any) {
+    toast.add({ title: '请求异常', description: e.message || '网络错误', color: 'red' });
+  }
+}
 
 // CredentialDialog 相关变量
 const credentialsDialogOpen = ref(false);
@@ -34,6 +55,17 @@ const isCredentialActive = computed(() => credentialState.value === 'active');
 
 <template>
   <ul class="hidden md:flex items-center gap-5">
+    <!-- 批量同步到内容库 -->
+    <li>
+      <UTooltip text="批量同步最新2篇文章到内容库">
+        <UIcon
+          @click="triggerBatchSync"
+          name="i-lucide:cloud-upload"
+          class="size-7 text-zinc-400 hover:text-blue-500 cursor-pointer transition-colors"
+        />
+      </UTooltip>
+    </li>
+
     <!-- 通知 -->
     <!--    <li>-->
     <!--      <UTooltip text="通知">-->

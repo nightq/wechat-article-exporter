@@ -1,9 +1,11 @@
 /**
  * 搜索公众号接口
+ * 修改：搜索结果自动同步到服务端 KV
  */
 
 import { getTokenFromStore } from '~/server/utils/CookieStore';
 import { proxyMpRequest } from '~/server/utils/proxy-request';
+import { safeUpsertMpAccounts } from '~/server/kv/info';
 
 interface SearchAccountsQuery {
   begin?: number;
@@ -33,7 +35,7 @@ export default defineEventHandler(async event => {
     ajax: '1',
   };
 
-  return proxyMpRequest({
+  const result = await proxyMpRequest({
     event: event,
     method: 'GET',
     endpoint: 'https://mp.weixin.qq.com/cgi-bin/searchbiz',
@@ -47,4 +49,18 @@ export default defineEventHandler(async event => {
       },
     };
   });
+
+  // 自动同步搜索到的公众号到服务端 KV
+  if (result?.list && Array.isArray(result.list)) {
+    const accounts = result.list.map((item: any) => ({
+      fakeid: item.fakeid,
+      nickname: item.nickname,
+      round_head_img: item.round_head_img,
+      total_count: 0, completed: false, count: 0, articles: 0,
+    }));
+    // 静默同步，不阻塞响应
+    safeUpsertMpAccounts(accounts).catch(console.error);
+  }
+
+  return result;
 });
