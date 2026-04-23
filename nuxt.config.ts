@@ -28,6 +28,8 @@ export default defineNuxtConfig({
       // 每天自动触发的时间（24小时制，格式：HH:mm），例如 "09:00" 表示每天早上9点
       // 留空则不自动触发
       batchSyncAutoTriggerTime: process.env.NUXT_BATCH_SYNC_AUTO_TRIGGER_TIME || '',
+      // 注意：定时任务现在通过前端页面定期上报的活跃凭证来执行
+      // 不需要手动配置 auth-key，只需保持前端页面打开即可
     },
   },
   app: {

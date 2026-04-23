@@ -36,7 +36,7 @@ import {
   getSyncTask,
   updateTaskHeartbeat,
 } from '~/server/utils/sync-task-kv';
-import { getKVClient } from '~/server/kv/client';
+import { saveLatestArticlesToKV } from '~/server/utils/latest-articles-kv';
 
 // ===== 全局互斥锁：防止多个 batchSync 并发请求导致微信接口频率限制 =====
 let batchSyncRunning = false;
@@ -190,7 +190,7 @@ async function getLatestArticles(
   fakeid: string,
   nickname: string,
   token: string,
-  event: H3Event,
+  cookies: string,  // 关键修复：显式接收 cookies 字符串
   count: number = 5
 ): Promise<Article[]> {
   const articles: Article[] = [];
@@ -198,7 +198,8 @@ async function getLatestArticles(
 
   try {
     const result = await proxyMpRequest({
-      event,
+      event: undefined as any,  // event 不再需要用于获取 cookie
+      cookie: cookies,  // 关键修复：显式传递 cookies
       method: 'GET',
       endpoint: 'https://mp.weixin.qq.com/cgi-bin/appmsgpublish',
       query: {
@@ -505,6 +506,11 @@ async function handleBatchSync(event: H3Event): Promise<any> {
     logToFile('[batchSync] 开始获取 token...');
     const token = await getTokenFromStore(event);
 
+    // 获取登录 cookie（关键修复：后台任务需要显式传递 cookie）
+    console.log('[batchSync] 开始获取 cookies...');
+    logToFile('[batchSync] 开始获取 cookies...');
+    const cookies = await getCookieFromStore(event);
+
     if (!token) {
       console.warn('[batchSync] 未找到 token');
       logToFile('[batchSync] 未找到 token');
@@ -514,6 +520,22 @@ async function handleBatchSync(event: H3Event): Promise<any> {
         errmsg: '未登录或登录已过期，请重新扫码登录',
       };
     }
+
+    if (!cookies) {
+      console.warn('[batchSync] 未找到 cookies');
+      logToFile('[batchSync] 未找到 cookies');
+      setResponseStatus(event, 401);
+      return {
+        ret: -1,
+        errmsg: '未找到登录凭证，请重新扫码登录',
+      };
+    }
+
+    console.log('[batchSync] token 和 cookies 获取成功');
+    logToFile(`[batchSync] token 和 cookies 获取成功, token=${token.substring(0, 10)}...`);
+    
+    // 记录使用的 token 到任务中（用于调试）
+    event.context.batchSyncToken = token;
 
     // 获取所有已添加的公众号
     console.log('[batchSync] 开始获取公众号列表...');
@@ -553,8 +575,8 @@ async function handleBatchSync(event: H3Event): Promise<any> {
     console.log('[batchSync] 立即返回 taskId，后台异步执行');
     logToFile('[batchSync] 立即返回 taskId，后台异步执行');
 
-    // 后台异步执行同步任务
-    processBatchSyncTask(task.id, accounts, token, event, count).catch(e => {
+    // 后台异步执行同步任务（关键修复：传递 cookies 字符串）
+    processBatchSyncTask(task.id, accounts, token, cookies, event, count).catch(e => {
       console.error('[batchSync] 后台任务执行异常:', e);
       logToFile(`[batchSync] 后台任务执行异常: ${String(e)}`);
     });
@@ -586,6 +608,7 @@ async function processBatchSyncTask(
   taskId: string,
   accounts: AccountInfo[],
   token: string,
+  cookies: string,  // 关键修复：显式传递 cookies 字符串
   event: H3Event,
   count: number
 ): Promise<void> {
@@ -627,12 +650,12 @@ async function processBatchSyncTask(
       await updateTaskHeartbeat(taskId);
       await addSyncTaskLog(taskId, `开始处理: ${account.nickname}`);
 
-      // 获取最新文章
+      // 获取最新文章（关键修复：传递 cookies 字符串）
       const articles = await getLatestArticles(
         account.fakeid,
         account.nickname,
         token,
-        event,
+        cookies,  // 使用显式传递的 cookies，而不是失效的 event
         count
       );
 
@@ -670,6 +693,11 @@ async function processBatchSyncTask(
         console.log(`[batchSync] ${account.nickname} 同步成功: ${syncResult.synced} 篇`);
         logToFile(`[batchSync] ${account.nickname} 同步成功: ${syncResult.synced} 篇`);
         await addSyncTaskLog(taskId, `成功: ${account.nickname} - 同步 ${syncResult.synced} 篇`);
+
+        // 同时保存到 KV 供对外 API 使用
+        await saveLatestArticlesToKV(account.fakeid, account.nickname, articles);
+        console.log(`[batchSync] ${account.nickname} 已保存到 KV`);
+        logToFile(`[batchSync] ${account.nickname} 已保存到 KV`);
 
         for (const result of syncResult.results) {
           await addSyncTaskResult(taskId, result, progress);

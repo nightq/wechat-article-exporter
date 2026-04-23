@@ -12,7 +12,7 @@ import type {
 import { AgGridVue } from 'ag-grid-vue3';
 import { defu } from 'defu';
 import { formatTimeStamp } from '#shared/utils/helpers';
-import { getArticleList, getLatest5Articles, syncToContentDB } from '~/apis';
+import { getArticleList, getLatest5Articles } from '~/apis';
 import { db } from '~/store/v2/db';
 import type { SyncTask } from '~/store/v2/sync-task';
 import GlobalSearchAccountDialog from '~/components/global/SearchAccountDialog.vue';
@@ -21,6 +21,7 @@ import GridAccountActions from '~/components/grid/AccountActions.vue';
 import GridLoadProgress from '~/components/grid/LoadProgress.vue';
 import ConfirmModal from '~/components/modal/Confirm.vue';
 import LoginModal from '~/components/modal/Login.vue';
+import AutoSyncManager from '~/components/AutoSyncManager.vue';
 import toastFactory from '~/composables/toast';
 import useLoginCheck from '~/composables/useLoginCheck';
 import { IMAGE_PROXY, websiteName } from '~/config';
@@ -563,16 +564,26 @@ const columnDefs = ref<ColDef[]>([
         if (!checkLogin()) return;
 
         try {
-          isCanceled.value = false;
-          const result = await syncToContentDB(params.data.nickname, 5);
+          // 使用 $fetch，自动携带 cookie（与批量同步相同）
+          const result = await $fetch<any>('/api/mp/batchSync', {
+            method: 'POST',
+            body: {
+              fakeids: [params.data.fakeid],
+              count: 5,
+              autoTrigger: false,
+            },
+            ignoreResponseError: true,
+          });
 
           if (result.ret === 0) {
             toast.add({
               color: 'green',
-              title: '同步完成',
-              description: `公众号【${params.data.nickname}】已同步 ${result.synced_count} 篇文章到内容库`,
+              title: '同步任务已创建',
+              description: `公众号【${params.data.nickname}】的同步任务已启动，任务ID: ${result.taskId}`,
               icon: 'i-octicon:check-24',
             });
+            // 刷新任务列表
+            await getBatchSyncTasks();
           } else {
             toast.error('同步失败', result.errmsg || '未知错误');
           }
@@ -813,6 +824,8 @@ const { getActualDateRange } = useSyncDeadline();
           @click="loadSelectedAccountArticle"
           >同步</UButton
         >
+        <!-- 自动同步管理器 -->
+        <AutoSyncManager />
         <div class="hidden xl:flex flex-1 justify-end">
           <span class="self-end text-sm text-blue-500 font-medium">同步范围: {{ getActualDateRange() }}</span>
         </div>

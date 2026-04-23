@@ -232,24 +232,6 @@ export async function getLatest5Articles(name: string, count?: number): Promise<
 }
 
 /**
- * 同步公众号最新 N 篇文章到第三方内容库
- * @param name 公众号名字
- * @param count 文章数量，默认 5
- * @returns 同步结果
- */
-export async function syncToContentDB(name: string, count = 5): Promise<{ ret: number; errmsg?: string; account?: any; synced_count: number; failed_count: number; results: any[] }> {
-  const result = await request<{ ret: number; errmsg?: string; account?: any; synced_count: number; failed_count: number; results: any[] }>('/api/mp/syncToContentDB', {
-    method: 'POST',
-    body: {
-      name,
-      count,
-    },
-  });
-
-  return result;
-}
-
-/**
  * 获取文章内容和阅读量
  * @param url 文章链接
  * @returns 文章内容和阅读量

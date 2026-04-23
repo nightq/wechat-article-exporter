@@ -69,9 +69,29 @@ export default defineNitroPlugin(async () => {
   async function executeBatchSync(label: string) {
     console.log(`[Scheduled] 开始执行批量同步任务 (触发时间: ${label})...`);
 
+    // 获取活跃的 auth-key
+    const { getActiveAuthKey } = await import('~/server/kv/active-auth-key');
+    const activeAuth = await getActiveAuthKey();
+
+    if (!activeAuth) {
+      console.error('[Scheduled] 没有可用的登录凭证');
+      console.error('[Scheduled] 请确保:');
+      console.error('  1. 已扫码登录微信公众号');
+      console.error('  2. 前端页面保持打开（或定期刷新）');
+      console.error('  3. 前端页面正在定期上报活跃凭证');
+      console.error('[Scheduled] 提示: 凭证每 10 分钟过期，需要前端页面保持活跃');
+      return;
+    }
+
+    const authKey = activeAuth.authKey;
+    console.log(`[Scheduled] 使用活跃凭证: ${authKey.substring(0, 8)}...`);
+
     try {
       const response = await $fetch<any>('/api/mp/batchSync', {
         method: 'POST',
+        headers: {
+          'X-Auth-Key': authKey,
+        },
         body: {
           autoTrigger: true,
           triggerTime: label,
@@ -83,6 +103,9 @@ export default defineNitroPlugin(async () => {
         console.log('[Scheduled] 批量同步任务执行成功:', response);
       } else {
         console.error('[Scheduled] 批量同步任务执行失败:', response.errmsg);
+        if (response.errmsg?.includes('未登录') || response.errmsg?.includes('登录已过期')) {
+          console.error('[Scheduled] 登录凭证已过期，请重新打开前端页面并登录');
+        }
       }
     } catch (e: any) {
       console.error('[Scheduled] 批量同步请求失败:', e);

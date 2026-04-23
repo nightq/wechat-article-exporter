@@ -121,11 +121,71 @@ async function bizLogin() {
     msg.value = '登录成功';
     loginAccount.value = resp;
 
+    // 登录成功后自动刷新 cookie 到服务器
+    console.log('[Login] 登录成功，开始刷新 cookie...');
+    await refreshCookieToServer();
+
     closeModal();
   } catch (e: any) {
     msg.value = e.message;
   } finally {
     loading.value = false;
+  }
+}
+
+// 刷新 cookie 到服务器
+async function refreshCookieToServer() {
+  try {
+    // 获取 token
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+
+    if (!token) {
+      console.warn('[Login] 未找到 token，跳过刷新 cookie');
+      return;
+    }
+
+    // 获取 cookies
+    const rawCookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+
+    // 构建 set-cookie 格式
+    const setCookies = rawCookies.map(cookie => {
+      const [name, ...valueParts] = cookie.split('=');
+      const value = valueParts.join('=');
+      const expireDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      return `${name.trim()}=${value}; Path=/; Domain=.weixin.qq.com; Expires=${expireDate.toUTCString()}`;
+    });
+
+    console.log('[Login] 正在刷新 cookie 到服务器...');
+
+    // 发送到服务器
+    const response = await fetch('/api/mp/refreshCookie', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        token,
+        cookies: setCookies,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.ret === 0) {
+      // 保存 authKey 到 localStorage
+      localStorage.setItem('wechat_mp_auth_key', data.authKey);
+      console.log('[Login] ✅ Cookie 刷新成功！AuthKey:', data.authKey.substring(0, 10) + '...');
+
+      // 显示成功提示
+      toast.success('Cookie 已同步到服务器');
+    } else {
+      console.error('[Login] ❌ Cookie 刷新失败:', data.errmsg);
+      toast.error('Cookie 同步失败: ' + data.errmsg);
+    }
+  } catch (error: any) {
+    console.error('[Login] ❌ 刷新 cookie 出错:', error.message);
+    toast.error('Cookie 同步出错: ' + error.message);
   }
 }
 </script>

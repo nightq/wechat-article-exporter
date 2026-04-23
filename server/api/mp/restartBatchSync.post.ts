@@ -47,14 +47,26 @@ export default defineEventHandler(async (event) => {
       };
     }
 
-    // 获取 token
-    const token = await getTokenFromStore();
+    // 获取 token 和 cookies（关键修复：后台任务需要显式传递 cookie）
+    const token = await getTokenFromStore(event);
+    const cookies = await getCookieFromStore(event);
+
     if (!token) {
       return {
         ret: -1,
         errmsg: '未登录，请先扫码登录',
       };
     }
+
+    if (!cookies) {
+      return {
+        ret: -1,
+        errmsg: '未找到登录凭证，请重新扫码登录',
+      };
+    }
+
+    console.log('[restartBatchSync] token 和 cookies 获取成功');
+    logToFile('[restartBatchSync] token 和 cookies 获取成功');
 
     // 获取所有公众号列表
     const { getAllInfo } = await import('~/server/kv/info');
@@ -86,8 +98,8 @@ export default defineEventHandler(async (event) => {
       log: [`[重启] 原任务: ${taskId}`, `任务创建时间: ${new Date().toLocaleString()}`],
     });
 
-    // 后台执行
-    processRestartTask(newTask.id, originalTask, allAccounts, token).catch(e => {
+    // 后台执行（关键修复：传递 cookies 参数）
+    processRestartTask(newTask.id, originalTask, allAccounts, token, cookies).catch(e => {
       console.error('[restartBatchSync] 后台任务异常:', e);
       logToFile(`[restartBatchSync] 后台任务异常: ${String(e)}`);
     });
@@ -114,12 +126,14 @@ async function processRestartTask(
   newTaskId: string,
   originalTask: SyncTask,
   accounts: any[],
-  token: string
+  token: string,
+  cookies: string  // 关键修复：显式传递 cookies 字符串
 ): Promise<void> {
   const { updateSyncTask, addSyncTaskLog, addSyncTaskResult } = await import('~/server/utils/sync-task-kv');
 
   console.log(`[restartBatchSync] 重启任务开始: ${newTaskId}, 原任务: ${originalTask.id}`);
   logToFile(`[restartBatchSync] 重启任务开始: ${newTaskId}, 原任务: ${originalTask.id}`);
+  logToFile(`[restartBatchSync] token 和 cookies 已就绪`);
 
   // 更新任务状态
   await updateSyncTask(newTaskId, {
