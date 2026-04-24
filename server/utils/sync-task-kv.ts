@@ -248,3 +248,32 @@ export async function cleanupOldTasks(): Promise<void> {
 
   await kv.set(TASK_INDEX_KEY, validIds, { expirationTtl: 60 * 60 * 24 * 7 });
 }
+
+/**
+ * 取消任务
+ * 将任务状态标记为 cancelled
+ */
+export async function cancelSyncTask(id: string): Promise<boolean> {
+  const kv = useStorage('kv');
+  const key = getTaskKey(id);
+  const task = await kv.get<SyncTask>(key);
+
+  if (!task) {
+    return false;
+  }
+
+  // 只能取消 pending 或 running 状态的任务
+  if (task.status !== 'pending' && task.status !== 'running') {
+    return false;
+  }
+
+  const updatedTask: SyncTask = {
+    ...task,
+    status: 'cancelled',
+    completedAt: Date.now(),
+    error: '任务已取消',
+  };
+
+  await kv.set(key, updatedTask, { expirationTtl: 60 * 60 * 24 * 7 });
+  return true;
+}

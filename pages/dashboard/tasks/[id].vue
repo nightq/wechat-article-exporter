@@ -32,7 +32,9 @@ const loading = ref(false);
 const error = ref('');
 const refreshInterval = ref<NodeJS.Timeout | null>(null);
 const restarting = ref(false);
+const cancelling = ref(false);
 const restartError = ref('');
+const cancelError = ref('');
 
 // 获取任务详情
 async function fetchTask() {
@@ -146,6 +148,11 @@ const canRestart = computed(() => {
   return task.value?.status === 'failed' || task.value?.status === 'completed';
 });
 
+// 是否可以取消
+const canCancel = computed(() => {
+  return task.value?.status === 'pending' || task.value?.status === 'running';
+});
+
 // 重启任务
 async function restartTask() {
   if (!task.value) return;
@@ -169,6 +176,32 @@ async function restartTask() {
     restartError.value = e.message || '重启失败';
   } finally {
     restarting.value = false;
+  }
+}
+
+// 取消任务
+async function cancelTask() {
+  if (!task.value) return;
+
+  try {
+    cancelling.value = true;
+    cancelError.value = '';
+
+    const response = await $fetch<{ ret: number; message?: string; errmsg?: string }>('/api/mp/cancelBatchSync', {
+      method: 'POST',
+      body: { taskId: task.value.id },
+    });
+
+    if (response.ret === 0) {
+      // 刷新任务详情
+      await fetchTask();
+    } else {
+      cancelError.value = response.errmsg || '取消失败';
+    }
+  } catch (e: any) {
+    cancelError.value = e.message || '取消失败';
+  } finally {
+    cancelling.value = false;
   }
 }
 
@@ -219,6 +252,12 @@ onUnmounted(() => {
       </UAlert>
     </div>
 
+    <div v-else-if="cancelError" class="mb-4">
+      <UAlert color="red" variant="soft">
+        {{ cancelError }}
+      </UAlert>
+    </div>
+
     <div v-else-if="task" class="space-y-6 pb-6">
       <!-- 任务标题 -->
       <div class="flex items-center justify-between">
@@ -227,6 +266,16 @@ onUnmounted(() => {
           <p class="text-sm text-gray-500">{{ task.id }}</p>
         </div>
         <div class="flex items-center gap-3">
+          <UButton
+            v-if="canCancel"
+            color="red"
+            variant="soft"
+            icon="i-lucide:x"
+            :loading="cancelling"
+            @click="cancelTask"
+          >
+            取消任务
+          </UButton>
           <UButton
             v-if="canRestart"
             color="orange"

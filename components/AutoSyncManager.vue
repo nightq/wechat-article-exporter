@@ -14,6 +14,8 @@ const isSyncing = ref(false);
 const lastSyncTime = ref<string>('');
 const nextSyncTime = ref<string>('');
 const syncCount = ref(0);
+const testSyncCountdown = ref(0);
+const testSyncTimer = ref<number | null>(null);
 
 // 定时器
 let syncTimer: number | null = null;
@@ -45,6 +47,7 @@ onMounted(() => {
 onUnmounted(() => {
   stopAutoSync();
   stopCountdown();
+  stopTestSync();
 });
 
 // 切换开关
@@ -211,6 +214,54 @@ async function syncNow() {
 
   await performSync();
 }
+
+// 停止测试同步
+function stopTestSync() {
+  if (testSyncTimer.value) {
+    clearInterval(testSyncTimer.value);
+    testSyncTimer.value = null;
+  }
+  testSyncCountdown.value = 0;
+}
+
+// 测试同步（5秒后自动执行）
+async function testSync() {
+  if (isSyncing.value) {
+    useToast().add({
+      title: '同步中',
+      description: '请等待当前同步完成',
+      color: 'yellow',
+    });
+    return;
+  }
+
+  if (testSyncCountdown.value > 0) {
+    // 如果已经在倒计时，取消测试
+    stopTestSync();
+    useToast().add({
+      title: '测试已取消',
+      description: '5秒倒计时已取消',
+      color: 'gray',
+    });
+    return;
+  }
+
+  // 开始5秒倒计时
+  testSyncCountdown.value = 5;
+  testSyncTimer.value = window.setInterval(() => {
+    testSyncCountdown.value--;
+    if (testSyncCountdown.value <= 0) {
+      stopTestSync();
+      performSync();
+    }
+  }, 1000);
+
+  useToast().add({
+    title: '测试同步启动',
+    description: '5秒后将自动执行同步',
+    color: 'blue',
+  });
+}
 </script>
 
 <template>
@@ -257,6 +308,19 @@ async function syncNow() {
       @click="syncNow"
     >
       立即同步
+    </UButton>
+
+    <!-- 测试同步按钮 -->
+    <UButton
+      size="xs"
+      :loading="isSyncing || testSyncCountdown > 0"
+      :disabled="isSyncing"
+      :color="testSyncCountdown > 0 ? 'red' : 'orange'"
+      variant="soft"
+      icon="i-lucide:flask-conical"
+      @click="testSync"
+    >
+      {{ testSyncCountdown > 0 ? `取消测试 (${testSyncCountdown}s)` : '测试同步' }}
     </UButton>
 
     <!-- 帮助提示 -->

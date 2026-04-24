@@ -29,7 +29,11 @@ const loading = ref(false);
 const error = ref('');
 const refreshInterval = ref<NodeJS.Timeout | null>(null);
 const restartingTaskId = ref<string | null>(null);
+const cancellingTaskId = ref<string | null>(null);
+const cancellingAll = ref(false);
 const restartError = ref('');
+const cancelError = ref('');
+const cancelAllError = ref('');
 
 // 获取任务列表
 async function fetchTasks() {
@@ -127,6 +131,64 @@ async function restartTask(taskId: string) {
   }
 }
 
+// 取消任务
+async function cancelTask(taskId: string) {
+  try {
+    cancellingTaskId.value = taskId;
+    cancelError.value = '';
+
+    const response = await $fetch<{ ret: number; message?: string; errmsg?: string }>('/api/mp/cancelBatchSync', {
+      method: 'POST',
+      body: { taskId },
+    });
+
+    if (response.ret === 0) {
+      // 刷新任务列表
+      await fetchTasks();
+    } else {
+      cancelError.value = response.errmsg || '取消失败';
+    }
+  } catch (e: any) {
+    cancelError.value = e.message || '取消失败';
+  } finally {
+    cancellingTaskId.value = null;
+  }
+}
+
+// 计算是否有可以取消的任务
+const hasCancellableTasks = computed(() => {
+  return tasks.value.some(task => task.status === 'pending' || task.status === 'running');
+});
+
+// 全部取消
+async function cancelAllTasks() {
+  try {
+    cancellingAll.value = true;
+    cancelAllError.value = '';
+
+    const response = await $fetch<{ ret: number; cancelledCount?: number; message?: string; errmsg?: string }>('/api/mp/cancelAllBatchSync', {
+      method: 'POST',
+    });
+
+    if (response.ret === 0) {
+      // 刷新任务列表
+      await fetchTasks();
+      // 显示成功提示
+      useToast().add({
+        title: '批量取消成功',
+        description: response.message || `已取消 ${response.cancelledCount} 个任务`,
+        color: 'green',
+      });
+    } else {
+      cancelAllError.value = response.errmsg || '批量取消失败';
+    }
+  } catch (e: any) {
+    cancelAllError.value = e.message || '批量取消失败';
+  } finally {
+    cancellingAll.value = false;
+  }
+}
+
 onMounted(() => {
   fetchTasks();
   // 每 10 秒自动刷新
@@ -144,13 +206,25 @@ onUnmounted(() => {
   <div class="h-full overflow-y-auto p-6">
     <div class="flex items-center justify-between mb-6">
       <h1 class="text-2xl font-bold">批量同步任务</h1>
-      <UButton
-        icon="i-lucide:refresh-cw"
-        :loading="loading"
-        @click="fetchTasks"
-      >
-        刷新
-      </UButton>
+      <div class="flex items-center gap-2">
+        <UButton
+          v-if="hasCancellableTasks"
+          icon="i-lucide:x"
+          color="red"
+          variant="soft"
+          :loading="cancellingAll"
+          @click="cancelAllTasks"
+        >
+          全部取消
+        </UButton>
+        <UButton
+          icon="i-lucide:refresh-cw"
+          :loading="loading"
+          @click="fetchTasks"
+        >
+          刷新
+        </UButton>
+      </div>
     </div>
 
     <!-- 错误提示 -->
@@ -171,6 +245,26 @@ onUnmounted(() => {
       class="mb-4"
     >
       {{ restartError }}
+    </UAlert>
+
+    <!-- 取消错误提示 -->
+    <UAlert
+      v-if="cancelError"
+      color="red"
+      variant="soft"
+      class="mb-4"
+    >
+      {{ cancelError }}
+    </UAlert>
+
+    <!-- 全部取消错误提示 -->
+    <UAlert
+      v-if="cancelAllError"
+      color="red"
+      variant="soft"
+      class="mb-4"
+    >
+      {{ cancelAllError }}
     </UAlert>
 
     <!-- 任务列表 -->
@@ -194,6 +288,17 @@ onUnmounted(() => {
             </span>
           </div>
           <div class="flex items-center gap-2">
+            <UButton
+              v-if="task.status === 'pending' || task.status === 'running'"
+              size="xs"
+              color="red"
+              variant="soft"
+              icon="i-lucide:x"
+              :loading="cancellingTaskId === task.id"
+              @click="cancelTask(task.id)"
+            >
+              取消
+            </UButton>
             <UButton
               v-if="task.status === 'failed' || task.status === 'completed'"
               size="xs"
