@@ -21,9 +21,9 @@
  *   # 然后在浏览器中访问 http://localhost:3000 并登录
  */
 
-import { readFileSync, existsSync, statSync, readdirSync } from 'fs';
-import { fileURLToPath } from 'url';
+import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -33,7 +33,7 @@ const fs = {
   readFileSync: readFileSync,
   existsSync: existsSync,
   statSync: statSync,
-  readdirSync: readdirSync
+  readdirSync: readdirSync,
 };
 
 // 读取 config/public-apis.ts 内容
@@ -72,7 +72,7 @@ function extractApiBlocks(content: string): any[] {
       name: match[1].trim(),
       description: match[2].trim(),
       url: match[3].trim(),
-      method: match[4].trim()
+      method: match[4].trim(),
     });
   }
 
@@ -93,17 +93,17 @@ function getApiParams(apiName: string, content: string): any[] {
   const paramObjects = paramsStr.match(/{[^}]+}/g);
   if (paramObjects) {
     for (const obj of paramObjects) {
-      const name = extractStringValueWithDefault(obj, "name");
-      const location = extractStringValueWithDefault(obj, "location");
-      const required = extractBooleanValue(obj, "required");
-      const defaultVal = extractStringValueWithDefault(obj, "default");
+      const name = extractStringValueWithDefault(obj, 'name');
+      const location = extractStringValueWithDefault(obj, 'location');
+      const required = extractBooleanValue(obj, 'required');
+      const defaultVal = extractStringValueWithDefault(obj, 'default');
 
       if (name && location) {
         params.push({
           name,
           required,
           location,
-          default: defaultVal !== 'N/A' ? defaultVal : undefined
+          default: defaultVal !== 'N/A' ? defaultVal : undefined,
         });
       }
     }
@@ -114,19 +114,19 @@ function getApiParams(apiName: string, content: string): any[] {
 
 // 名称到命令名的映射
 const nameToCmd: Record<string, string> = {
-  '根据关键字搜索公众号': 'search',
-  '根据文章链接搜索公众号': 'searchByUrl',
-  '获取文章列表': 'articles',
-  '获取文章内容': 'content',
+  根据关键字搜索公众号: 'search',
+  根据文章链接搜索公众号: 'searchByUrl',
+  获取文章列表: 'articles',
+  获取文章内容: 'content',
   '查询公众号主体信息 (authorinfo)': 'info',
   // '查询公众号详细信息 (aboutbiz)': 'detail', // 已跳过 - x-wechat-key 密钥过期问题
-  '搜索并抓取公众号文章': 'fetch',
-  '查询任务进度': 'taskStatus',
-  '获取公众号文章链接列表': 'articleLinks',
-  '异步更新所有公众号文章': 'updateAll',
-  '获取已添加公众号列表': 'listAccounts',
-  '获取公众号最新文章链接': 'latestArticles',
-  '获取文章内容和阅读量': 'articleDetail',
+  搜索并抓取公众号文章: 'fetch',
+  查询任务进度: 'taskStatus',
+  获取公众号文章链接列表: 'articleLinks',
+  异步更新所有公众号文章: 'updateAll',
+  获取已添加公众号列表: 'listAccounts',
+  获取公众号最新文章链接: 'latestArticles',
+  获取文章内容和阅读量: 'articleDetail',
 };
 
 // 获取命令名
@@ -136,21 +136,23 @@ function getCommandName(apiName: string): string {
 
 // 过滤并转换 API
 function transformApis(apis: any[], content: string): any[] {
-  return apis.map(api => {
-    const cmdName = getCommandName(api.name);
-    const params = getApiParams(api.name, content);
+  return apis
+    .map(api => {
+      const cmdName = getCommandName(api.name);
+      const params = getApiParams(api.name, content);
 
-    // 只保留 query 类型的参数（URL 查询参数）
-    const queryParams = params.filter(p => p.location === 'query');
+      // 只保留 query 类型的参数（URL 查询参数）
+      const queryParams = params.filter(p => p.location === 'query');
 
-    return {
-      name: cmdName,
-      description: api.description,
-      endpoint: api.url,
-      method: api.method,
-      params: queryParams
-    };
-  }).filter(a => a.name !== 'unknown');
+      return {
+        name: cmdName,
+        description: api.description,
+        endpoint: api.url,
+        method: api.method,
+        params: queryParams,
+      };
+    })
+    .filter(a => a.name !== 'unknown');
 }
 
 // API 配置（从 config/public-apis.ts 动态加载）
@@ -163,7 +165,7 @@ const BASE_URL = process.env.WECHAT_API_BASE_URL || 'http://localhost:3000';
  * 从服务端 KV 存储读取微信 cookies
  * KV 存储的结构是: cookie:{uuid} -> { token, cookies[] }
  */
-function getCookieFromKvStore(): { token: string | null, cookieStr: string | null, authKey: string | null } {
+function getCookieFromKvStore(): { token: string | null; cookieStr: string | null; authKey: string | null } {
   const kvBase = process.env.NITRO_KV_BASE || '.data/kv';
   const kvCookieDir = join(__dirname, '..', kvBase, 'cookie');
 
@@ -212,7 +214,7 @@ function getCookieFromKvStore(): { token: string | null, cookieStr: string | nul
     return {
       token: data.token || null,
       cookieStr: cookieStr || null,
-      authKey: authKey || null
+      authKey: authKey || null,
     };
   } catch (error: any) {
     console.error(`读取 KV cookie 文件失败: ${error.message}`);
@@ -285,9 +287,7 @@ function generateHelp() {
   ];
 
   for (const api of apis) {
-    const paramStr = api.params.length > 0
-      ? api.params.map(p => `<${p.name}${p.required ? '' : '?'}>`).join(' ')
-      : '';
+    const paramStr = api.params.length > 0 ? api.params.map(p => `<${p.name}${p.required ? '' : '?'}>`).join(' ') : '';
     lines.push(`  ${api.name.padEnd(15)} ${api.description}${paramStr ? '  参数: ' + paramStr : ''}`);
   }
 
@@ -417,7 +417,7 @@ async function sendRequest(api: any, args: string[], authKey?: string) {
   if (cookieStr) {
     options.headers = {
       ...(options.headers as Record<string, string>),
-      'Cookie': cookieStr,
+      Cookie: cookieStr,
     };
     const cookieCount = cookieStr.split(';').length;
     console.log(`已读取 ${cookieCount} 个微信 cookies`);
@@ -464,7 +464,7 @@ async function sendRequest(api: any, args: string[], authKey?: string) {
     const cookieHeader = currentCookies ? `${currentCookies}; ${authKeyCookie}` : authKeyCookie;
     options.headers = {
       ...(options.headers as Record<string, string>),
-      'Cookie': cookieHeader,
+      Cookie: cookieHeader,
     };
   }
 
@@ -586,9 +586,8 @@ async function main() {
 
   // 获取手动指定的 auth-key
   const manualAuthKeyIndex = args.indexOf('--auth-key');
-  const manualAuthKey = manualAuthKeyIndex >= 0 && manualAuthKeyIndex < args.length - 1
-    ? args[manualAuthKeyIndex + 1]
-    : undefined;
+  const manualAuthKey =
+    manualAuthKeyIndex >= 0 && manualAuthKeyIndex < args.length - 1 ? args[manualAuthKeyIndex + 1] : undefined;
 
   // 执行命令
   try {
@@ -618,7 +617,7 @@ async function handleListAccounts() {
   if (cookieStr) {
     options.headers = {
       ...(options.headers as Record<string, string>),
-      'Cookie': cookieStr,
+      Cookie: cookieStr,
     };
   }
 
@@ -629,7 +628,7 @@ async function handleListAccounts() {
     const cookieHeader = currentCookies ? `${currentCookies}; ${authKeyCookie}` : authKeyCookie;
     options.headers = {
       ...(options.headers as Record<string, string>),
-      'Cookie': cookieHeader,
+      Cookie: cookieHeader,
     };
   }
 

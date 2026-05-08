@@ -27,12 +27,12 @@
  */
 
 import {
-  getLatestArticlesFromKV,
   getAllLatestArticlesFromKV,
+  getLatestArticlesFromKV,
   getLatestArticlesMeta,
 } from '~/server/utils/latest-articles-kv';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   // 防止代理服务器缓存
   setHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   setHeader(event, 'Pragma', 'no-cache');

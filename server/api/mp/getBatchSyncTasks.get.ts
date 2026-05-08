@@ -2,9 +2,9 @@
  * 获取批量同步任务列表
  */
 
-import { getSyncTasks, getSyncTask } from '~/server/utils/sync-task-kv';
+import { getSyncTask, getSyncTasks } from '~/server/utils/sync-task-kv';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   // 防止代理服务器缓存
   setHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   setHeader(event, 'Pragma', 'no-cache');

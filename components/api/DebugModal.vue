@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { toRaw } from 'vue';
 import type { FormError } from '#ui/types';
 import CodeSegment from '~/components/api/CodeSegment.vue';
 import { apis } from '~/config/public-apis';
-import { toRaw } from 'vue';
 
 interface Props {
   initialSelected: string;
@@ -106,11 +106,11 @@ function submit() {
   resp.value = null;
 
   fetch(finalUrl, fetchOptions)
-    .then((resp) => {
+    .then(resp => {
       // 即使是错误状态码，也尝试读取响应内容
       if (!resp.ok) {
         // 读取错误响应内容
-        return resp.text().then((text) => {
+        return resp.text().then(text => {
           let errorMsg = `HTTP error! status: ${resp.status}`;
           try {
             const data = JSON.parse(text);
@@ -129,10 +129,10 @@ function submit() {
         return resp.text();
       }
     })
-    .then((data) => {
+    .then(data => {
       resp.value = data;
     })
-    .catch((error) => {
+    .catch(error => {
       console.error('API call failed:', error);
       resp.value = { error: error.message, message: '请求失败，请检查网络连接' };
     })

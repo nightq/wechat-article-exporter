@@ -148,8 +148,8 @@ import { Loader } from 'lucide-vue-next';
 import { searchAccounts } from '~/apis';
 import LoginModal from '~/components/modal/Login.vue';
 import { ACCOUNT_LIST_PAGE_SIZE, ACCOUNT_TYPE } from '~/config';
-import type { AccountInfo } from '~/types/types';
 import { getAllInfo } from '~/store/v2/info';
+import type { AccountInfo } from '~/types/types';
 
 const toast = useToast();
 const modal = useModal();
@@ -269,9 +269,9 @@ async function batchSearch() {
   // 同时检查 fakeid 和 nickname，提高匹配准确率
   const existingFakeids = new Set(existingAccounts.map(a => a.fakeid));
   // 使用小写去除空格后匹配，提高匹配成功率
-  const existingNicknames = new Set(existingAccounts
-    .filter(a => a.nickname)
-    .map(a => a.nickname!.trim().toLowerCase()));
+  const existingNicknames = new Set(
+    existingAccounts.filter(a => a.nickname).map(a => a.nickname!.trim().toLowerCase())
+  );
   filtering.value = false;
 
   console.log('[BatchSearch] 已存在账号数量:', existingAccounts.length);

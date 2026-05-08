@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { useLocalStorage } from '@vueuse/core';
 import { formatDistance } from 'date-fns';
 import { request } from '#shared/utils/request';
-import { useLocalStorage } from '@vueuse/core';
 import LoginModal from '~/components/modal/Login.vue';
 import StorageUsage from '~/components/StorageUsage.vue';
 import { IMAGE_PROXY } from '~/config';
@@ -62,7 +62,7 @@ const distance = computed(() => {
             default:
               return 'unknown';
           }
-        }
+        },
       },
     })
   );

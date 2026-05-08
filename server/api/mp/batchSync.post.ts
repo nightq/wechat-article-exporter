@@ -24,19 +24,19 @@
  * }
  */
 
-import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
-import { getTokenFromStore, getCookieFromStore } from '~/server/utils/CookieStore';
-import { logToFile } from '~/server/utils/log-file';
 import type { H3Event } from 'h3';
+import { getCookieFromStore, getTokenFromStore } from '~/server/utils/CookieStore';
+import { saveLatestArticlesToKV } from '~/server/utils/latest-articles-kv';
+import { logToFile } from '~/server/utils/log-file';
+import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
 import {
-  createSyncTask,
-  updateSyncTask,
   addSyncTaskLog,
   addSyncTaskResult,
+  createSyncTask,
   getSyncTask,
+  updateSyncTask,
   updateTaskHeartbeat,
 } from '~/server/utils/sync-task-kv';
-import { saveLatestArticlesToKV } from '~/server/utils/latest-articles-kv';
 
 // ===== 全局互斥锁：防止多个 batchSync 并发请求导致微信接口频率限制 =====
 let batchSyncRunning = false;
@@ -49,7 +49,7 @@ let batchSyncQueue: Array<{
  * 将请求加入队列，等待前一个任务完成后串行执行
  */
 function enqueueBatchSync(event: H3Event): Promise<any> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     batchSyncQueue.push({ event, resolve });
     console.log(`[batchSync] 请求已加入队列，当前队列长度: ${batchSyncQueue.length}`);
     logToFile(`[batchSync] 请求已加入队列，当前队列长度: ${batchSyncQueue.length}`);
@@ -175,10 +175,7 @@ async function getAllAccounts(event: H3Event): Promise<AccountInfo[]> {
 }
 
 // 根据 fakeids 过滤公众号
-function filterAccountsByFakeids(
-  accounts: AccountInfo[],
-  fakeids?: string[]
-): AccountInfo[] {
+function filterAccountsByFakeids(accounts: AccountInfo[], fakeids?: string[]): AccountInfo[] {
   if (!fakeids || fakeids.length === 0) {
     return accounts;
   }
@@ -190,7 +187,7 @@ async function getLatestArticles(
   fakeid: string,
   nickname: string,
   token: string,
-  cookies: string,  // 关键修复：显式接收 cookies 字符串
+  cookies: string, // 关键修复：显式接收 cookies 字符串
   count: number = 5
 ): Promise<Article[]> {
   const articles: Article[] = [];
@@ -198,8 +195,8 @@ async function getLatestArticles(
 
   try {
     const result = await proxyMpRequest({
-      event: undefined as any,  // event 不再需要用于获取 cookie
-      cookie: cookies,  // 关键修复：显式传递 cookies
+      event: undefined as any, // event 不再需要用于获取 cookie
+      cookie: cookies, // 关键修复：显式传递 cookies
       method: 'GET',
       endpoint: 'https://mp.weixin.qq.com/cgi-bin/appmsgpublish',
       query: {
@@ -247,9 +244,8 @@ async function getLatestArticles(
       logToFile(`${logPrefix} publish_page 类型: ${typeof result.publish_page}`);
 
       try {
-        const publishPageData = typeof result.publish_page === 'string'
-          ? JSON.parse(result.publish_page)
-          : result.publish_page;
+        const publishPageData =
+          typeof result.publish_page === 'string' ? JSON.parse(result.publish_page) : result.publish_page;
 
         console.log(`${logPrefix} publish_page 解析结果 keys:`, Object.keys(publishPageData).join(', '));
         logToFile(`${logPrefix} publish_page 解析 keys: ${Object.keys(publishPageData).join(', ')}`);
@@ -263,16 +259,12 @@ async function getLatestArticles(
           logToFile(`${logPrefix} 从 publish_page.publish_list 获取文章, length: ${msgList.length}`);
         } else if (publishPageData.list) {
           // 兼容其他可能的字段名
-          msgList = Array.isArray(publishPageData.list)
-            ? publishPageData.list
-            : [publishPageData.list];
+          msgList = Array.isArray(publishPageData.list) ? publishPageData.list : [publishPageData.list];
           console.log(`${logPrefix} 从 publish_page.list 获取文章, length:`, msgList.length);
           logToFile(`${logPrefix} 从 publish_page.list 获取文章, length: ${msgList.length}`);
         } else if (publishPageData.msg_list) {
           // 也可能是直接放在 msg_list 字段
-          msgList = Array.isArray(publishPageData.msg_list)
-            ? publishPageData.msg_list
-            : [publishPageData.msg_list];
+          msgList = Array.isArray(publishPageData.msg_list) ? publishPageData.msg_list : [publishPageData.msg_list];
           console.log(`${logPrefix} 从 publish_page.msg_list 获取文章, length:`, msgList.length);
           logToFile(`${logPrefix} 从 publish_page.msg_list 获取文章, length: ${msgList.length}`);
         }
@@ -352,15 +344,18 @@ async function syncArticlesToContentDB(
         author: article.author || '未知作者',
         originalUrl: article.link,
         originalPubTime: article.create_time
-          ? new Date(article.create_time * 1000).toLocaleString('zh-CN', {
-              timeZone: 'Asia/Shanghai',
-              year: 'numeric',
-              month: '2-digit',
-              day: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit'
-            }).replace(/\//g, '-').replace(',', '')
+          ? new Date(article.create_time * 1000)
+              .toLocaleString('zh-CN', {
+                timeZone: 'Asia/Shanghai',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })
+              .replace(/\//g, '-')
+              .replace(',', '')
           : undefined,
         tags: ['微信公众号', nickname, article.author || '未知作者'],
         sourcePlatformId: '微信公众号',
@@ -407,8 +402,14 @@ async function syncArticlesToContentDB(
       // 检查是否为已存在（409 冲突）或成功响应
       const isAlreadyExists = response.error && response.error.includes('已存在');
       if (response.success || response.data?.id || isAlreadyExists) {
-        console.log(`${logPrefix} 成功同步: ${article.title}, ID:`, response.data?.id, isAlreadyExists ? '(已存在)' : '');
-        logToFile(`${logPrefix} 成功同步: ${article.title}, ID: ${response.data?.id}${isAlreadyExists ? ' (已存在)' : ''}`);
+        console.log(
+          `${logPrefix} 成功同步: ${article.title}, ID:`,
+          response.data?.id,
+          isAlreadyExists ? '(已存在)' : ''
+        );
+        logToFile(
+          `${logPrefix} 成功同步: ${article.title}, ID: ${response.data?.id}${isAlreadyExists ? ' (已存在)' : ''}`
+        );
         syncSuccessCount++;
         results.push({
           title: article.title,
@@ -533,7 +534,7 @@ async function handleBatchSync(event: H3Event): Promise<any> {
 
     console.log('[batchSync] token 和 cookies 获取成功');
     logToFile(`[batchSync] token 和 cookies 获取成功, token=${token.substring(0, 10)}...`);
-    
+
     // 记录使用的 token 到任务中（用于调试）
     event.context.batchSyncToken = token;
 
@@ -608,7 +609,7 @@ async function processBatchSyncTask(
   taskId: string,
   accounts: AccountInfo[],
   token: string,
-  cookies: string,  // 关键修复：显式传递 cookies 字符串
+  cookies: string, // 关键修复：显式传递 cookies 字符串
   event: H3Event,
   count: number
 ): Promise<void> {
@@ -655,7 +656,7 @@ async function processBatchSyncTask(
         account.fakeid,
         account.nickname,
         token,
-        cookies,  // 使用显式传递的 cookies，而不是失效的 event
+        cookies, // 使用显式传递的 cookies，而不是失效的 event
         count
       );
 
@@ -665,11 +666,15 @@ async function processBatchSyncTask(
         await addSyncTaskLog(taskId, `跳过: ${account.nickname} - 未获取到文章`);
 
         syncFailedCount++;
-        await addSyncTaskResult(taskId, {
-          title: account.nickname,
-          status: 'failed',
-          message: '未获取到文章',
-        }, progress);
+        await addSyncTaskResult(
+          taskId,
+          {
+            title: account.nickname,
+            status: 'failed',
+            message: '未获取到文章',
+          },
+          progress
+        );
 
         continue;
       }
@@ -681,12 +686,7 @@ async function processBatchSyncTask(
       console.log(`[batchSync] 开始同步 ${account.nickname} 到内容库...`);
       logToFile(`[batchSync] 开始同步 ${account.nickname} 到内容库...`);
 
-      const syncResult = await syncArticlesToContentDB(
-        account.fakeid,
-        account.nickname,
-        articles,
-        count
-      );
+      const syncResult = await syncArticlesToContentDB(account.fakeid, account.nickname, articles, count);
 
       if (syncResult.success) {
         syncSuccessCount += syncResult.synced;
@@ -718,11 +718,15 @@ async function processBatchSyncTask(
       logToFile(`[batchSync] ${account.nickname} 处理异常: ${String(e)}`);
       await addSyncTaskLog(taskId, `异常: ${account.nickname} - ${e.message}`);
 
-      await addSyncTaskResult(taskId, {
-        title: account.nickname,
-        status: 'failed',
-        message: e.message || '处理异常',
-      }, progress);
+      await addSyncTaskResult(
+        taskId,
+        {
+          title: account.nickname,
+          status: 'failed',
+          message: e.message || '处理异常',
+        },
+        progress
+      );
     }
   }
 
@@ -744,9 +748,11 @@ async function processBatchSyncTask(
     failed: syncFailedCount,
     taskId,
   });
-  logToFile(`[batchSync] 后台任务完成: total=${accounts.length}, synced=${syncSuccessCount}, failed=${syncFailedCount}`);
+  logToFile(
+    `[batchSync] 后台任务完成: total=${accounts.length}, synced=${syncSuccessCount}, failed=${syncFailedCount}`
+  );
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   return enqueueBatchSync(event);
 });

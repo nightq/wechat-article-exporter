@@ -8,7 +8,7 @@ export default defineNuxtConfig({
   devServer: {
     port: 3000,
     strictPort: true,
-    host: '0.0.0.0',  // 监听所有网络接口，支持通过 IP 地址访问
+    host: '0.0.0.0', // 监听所有网络接口，支持通过 IP 地址访问
   },
   modules: ['@vueuse/nuxt', '@nuxt/ui', 'nuxt-monaco-editor', '@sentry/nuxt/module', 'nuxt-umami'],
   ssr: false,

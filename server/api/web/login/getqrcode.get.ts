@@ -4,7 +4,7 @@ import { proxyMpRequest } from '~/server/utils/proxy-request';
 export default defineEventHandler(async event => {
   const cookie = getCookiesFromRequest(event);
   const query = getQuery(event);
-  const sid = query.sid as string || '';
+  const sid = (query.sid as string) || '';
 
   return proxyMpRequest({
     event: event,

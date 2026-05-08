@@ -37,10 +37,7 @@ export default defineEventHandler(async event => {
   }
 
   // 优先级：URL key > x-wechat-key header > auth-key cookie > 环境变量
-  const wechatKey = key
-    || xWechatKeyHeader
-    || authKeyFromCookie
-    || process.env.NUXT_WECHAT_ABOUT_BIZ_KEY;
+  const wechatKey = key || xWechatKeyHeader || authKeyFromCookie || process.env.NUXT_WECHAT_ABOUT_BIZ_KEY;
 
   // const rawHtml = fs.readFileSync('samples/aboutbiz/biz-Mzg3OTYzMDkzMg==.html', 'utf8');
   const rawHtml = await fetch(`https://mp.weixin.qq.com/mp/aboutbiz?${new URLSearchParams(query).toString()}`, {

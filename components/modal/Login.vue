@@ -33,7 +33,7 @@ async function newLoginSession() {
   const sid = new Date().getTime().toString() + Math.floor(Math.random() * 100);
   const resp = await request<StartLoginResult>(`/api/web/login/session`, {
     method: 'POST',
-    body: { sid }
+    body: { sid },
   });
   if (!resp || !resp.base_resp || resp.base_resp.ret !== 0) {
     throw new Error(`${resp?.base_resp?.err_msg || '获取登录会话失败'}`);
@@ -146,7 +146,10 @@ async function refreshCookieToServer() {
     }
 
     // 获取 cookies
-    const rawCookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+    const rawCookies = document.cookie
+      .split(';')
+      .map(c => c.trim())
+      .filter(c => c);
 
     // 构建 set-cookie 格式
     const setCookies = rawCookies.map(cookie => {

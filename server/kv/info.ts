@@ -100,12 +100,16 @@ export async function updateLastUpdateTime(fakeid: string): Promise<boolean> {
   try {
     const existing = await kv.get<InfoKVValue>(key);
     if (existing) {
-      await kv.set(key, {
-        ...existing,
-        last_update_time: Math.round(Date.now() / 1000),
-      }, {
-        expirationTtl: 60 * 60 * 24 * 30,
-      });
+      await kv.set(
+        key,
+        {
+          ...existing,
+          last_update_time: Math.round(Date.now() / 1000),
+        },
+        {
+          expirationTtl: 60 * 60 * 24 * 30,
+        }
+      );
     }
     return true;
   } catch (err) {
@@ -204,7 +208,7 @@ export async function getAccountNameByFakeid(fakeid: string): Promise<string | n
  */
 export async function safeUpsertMpAccounts(mpAccounts: MpAccount[]): Promise<void> {
   const kv = useStorage('kv');
-  const allKeys = await kv.get<string[]>('info:all_keys') || [];
+  const allKeys = (await kv.get<string[]>('info:all_keys')) || [];
 
   for (const mpAccount of mpAccounts) {
     if (!mpAccount.fakeid || !FAKEID_REGEX.test(mpAccount.fakeid)) continue;
@@ -257,7 +261,7 @@ export async function importMpAccounts(mpAccounts: MpAccount[]): Promise<void> {
   }
 
   // 获取现有所有 fakeid 作为索引
-  const allKeys = await kv.get<string[]>('info:all_keys') || [];
+  const allKeys = (await kv.get<string[]>('info:all_keys')) || [];
   const newEntries: Record<string, InfoKVValue> = {};
 
   for (const mpAccount of mpAccounts) {

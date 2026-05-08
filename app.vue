@@ -13,8 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { ModuleRegistry } from 'ag-grid-community';
-import { AllCommunityModule } from 'ag-grid-community';
+import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { isDev } from '~/config';
 import { isChromeBrowser } from '~/utils';
 
@@ -26,6 +25,7 @@ if (!isChromeBrowser()) {
 
 // 启动活跃凭证定期上报（供定时同步任务使用）
 import { startActiveAuthReporting } from '~/composables/useActiveAuthReporter';
+
 onMounted(() => {
   startActiveAuthReporting();
 });

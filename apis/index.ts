@@ -1,20 +1,18 @@
 import { request } from '#shared/utils/request';
 import { ACCOUNT_LIST_PAGE_SIZE, ARTICLE_LIST_PAGE_SIZE } from '~/config';
-import { type MpAccount, updateLastUpdateTime } from '~/store/v2/info';
 import { updateArticleCache } from '~/store/v2/article';
+import { type MpAccount, updateLastUpdateTime } from '~/store/v2/info';
 import type {
+  AppMsgEx,
+  AppMsgPublishResponse,
+  ArticleLinkItem,
   CommentResponse,
   ParsedCredential,
   ParsedProfileGetMsg,
   ProfileGetMsgResponse,
-  SearchBizResponse,
-  ArticleLinkItem,
-} from '~/types/types';
-import type {
-  AppMsgEx,
-  AppMsgPublishResponse,
   PublishInfo,
   PublishPage,
+  SearchBizResponse,
 } from '~/types/types';
 
 const loginAccount = useLoginAccount();
@@ -166,14 +164,20 @@ export async function getArticleListWithCredential(fakeid: string, begin = 0) {
  * @param count 文章数量，默认 20
  * @returns 文章链接列表
  */
-export async function getArticleLinks(fakeid: string, count = 20): Promise<{ articles: ArticleLinkItem[]; total_count: number }> {
-  const result = await request<{ ret: number; errmsg?: string; articles: ArticleLinkItem[]; total_count: number }>('/api/mp/getArticleLinks', {
-    method: 'POST',
-    body: {
-      fakeid,
-      count,
-    },
-  });
+export async function getArticleLinks(
+  fakeid: string,
+  count = 20
+): Promise<{ articles: ArticleLinkItem[]; total_count: number }> {
+  const result = await request<{ ret: number; errmsg?: string; articles: ArticleLinkItem[]; total_count: number }>(
+    '/api/mp/getArticleLinks',
+    {
+      method: 'POST',
+      body: {
+        fakeid,
+        count,
+      },
+    }
+  );
 
   if (result.ret !== 0) {
     throw new Error(result.errmsg || `获取文章链接失败: ${result.ret}`);
@@ -187,10 +191,13 @@ export async function getArticleLinks(fakeid: string, count = 20): Promise<{ art
  * @returns 公众号列表
  */
 export async function getMyAccounts(): Promise<{ ret: number; errmsg?: string; accounts: any[]; total: number }> {
-  const result = await request<{ ret: number; errmsg?: string; accounts: any[]; total: number }>('/api/mp/getMyAccounts', {
-    method: 'POST',
-    body: {},
-  });
+  const result = await request<{ ret: number; errmsg?: string; accounts: any[]; total: number }>(
+    '/api/mp/getMyAccounts',
+    {
+      method: 'POST',
+      body: {},
+    }
+  );
 
   return result;
 }
@@ -201,14 +208,20 @@ export async function getMyAccounts(): Promise<{ ret: number; errmsg?: string; a
  * @param count 文章数量，默认 10
  * @returns 文章链接列表
  */
-export async function getLatestArticles(fakeid: string, count = 10): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
-  const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>('/api/mp/getLatestArticles', {
-    method: 'POST',
-    body: {
-      fakeid,
-      count,
-    },
-  });
+export async function getLatestArticles(
+  fakeid: string,
+  count = 10
+): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
+  const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>(
+    '/api/mp/getLatestArticles',
+    {
+      method: 'POST',
+      body: {
+        fakeid,
+        count,
+      },
+    }
+  );
 
   return result;
 }
@@ -219,14 +232,20 @@ export async function getLatestArticles(fakeid: string, count = 10): Promise<{ r
  * @param count 获取文章数量（可选，默认2）
  * @returns 文章列表
  */
-export async function getLatest5Articles(name: string, count?: number): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
-  const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>('/api/mp/getLatest5Articles', {
-    method: 'GET',
-    query: {
-      name,
-      count: count ? count.toString() : undefined,
-    },
-  });
+export async function getLatest5Articles(
+  name: string,
+  count?: number
+): Promise<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }> {
+  const result = await request<{ ret: number; errmsg?: string; account?: any; articles: any[]; total_count: number }>(
+    '/api/mp/getLatest5Articles',
+    {
+      method: 'GET',
+      query: {
+        name,
+        count: count ? count.toString() : undefined,
+      },
+    }
+  );
 
   return result;
 }
@@ -236,13 +255,18 @@ export async function getLatest5Articles(name: string, count?: number): Promise<
  * @param url 文章链接
  * @returns 文章内容和阅读量
  */
-export async function getArticleContent(url: string): Promise<{ ret: number; url?: string; status?: string; commentId?: string; article?: any }> {
-  const result = await request<{ ret: number; url?: string; status?: string; commentId?: string; article?: any }>('/api/mp/getArticleContent', {
-    method: 'POST',
-    body: {
-      url: encodeURIComponent(url),
-    },
-  });
+export async function getArticleContent(
+  url: string
+): Promise<{ ret: number; url?: string; status?: string; commentId?: string; article?: any }> {
+  const result = await request<{ ret: number; url?: string; status?: string; commentId?: string; article?: any }>(
+    '/api/mp/getArticleContent',
+    {
+      method: 'POST',
+      body: {
+        url: encodeURIComponent(url),
+      },
+    }
+  );
 
   return result;
 }

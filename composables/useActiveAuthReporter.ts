@@ -16,7 +16,7 @@ let reportTimer: ReturnType<typeof setInterval> | null = null;
  */
 async function reportActiveAuthKey(): Promise<boolean> {
   const loginAccount = useLocalStorage<LoginAccount>('login', null);
-  
+
   if (!loginAccount.value) {
     console.log('[ActiveAuthReporter] 未登录，跳过上报');
     return false;
@@ -59,10 +59,10 @@ export function startActiveAuthReporting(): void {
   }
 
   console.log('[ActiveAuthReporter] 启动定期上报，间隔:', REPORT_INTERVAL / 1000, '秒');
-  
+
   // 立即上报一次
   reportActiveAuthKey();
-  
+
   // 定期上报
   reportTimer = setInterval(() => {
     reportActiveAuthKey();

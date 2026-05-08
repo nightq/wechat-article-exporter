@@ -13,22 +13,22 @@ import { AgGridVue } from 'ag-grid-vue3';
 import { defu } from 'defu';
 import { formatTimeStamp } from '#shared/utils/helpers';
 import { getArticleList, getLatest5Articles } from '~/apis';
-import { db } from '~/store/v2/db';
-import type { SyncTask } from '~/store/v2/sync-task';
-import GlobalSearchAccountDialog from '~/components/global/SearchAccountDialog.vue';
+import AutoSyncManager from '~/components/AutoSyncManager.vue';
 import BatchSearchAccountDialog from '~/components/global/BatchSearchAccountDialog.vue';
+import GlobalSearchAccountDialog from '~/components/global/SearchAccountDialog.vue';
 import GridAccountActions from '~/components/grid/AccountActions.vue';
 import GridLoadProgress from '~/components/grid/LoadProgress.vue';
 import ConfirmModal from '~/components/modal/Confirm.vue';
 import LoginModal from '~/components/modal/Login.vue';
-import AutoSyncManager from '~/components/AutoSyncManager.vue';
 import toastFactory from '~/composables/toast';
 import useLoginCheck from '~/composables/useLoginCheck';
 import { IMAGE_PROXY, websiteName } from '~/config';
 import { sharedGridOptions } from '~/config/shared-grid-options';
 import { deleteAccountData } from '~/store/v2';
 import { getArticleCache, hitCache, updateArticleCache } from '~/store/v2/article';
+import { db } from '~/store/v2/db';
 import { getAllInfo, getInfoCache, importMpAccounts, type MpAccount, updateInfoCache } from '~/store/v2/info';
+import type { SyncTask } from '~/store/v2/sync-task';
 import type { AccountManifest, MpAccount as MpAccountType } from '~/types/account';
 import type { Preferences } from '~/types/preferences';
 import { exportAccountJsonFile } from '~/utils/exporter';
@@ -257,7 +257,13 @@ const syncingRowId = ref<string | null>(null);
 
 const syncTimer = ref<number | null>(null);
 
-async function _load(account: MpAccount, begin: number, loadMore: boolean, promise: PromiseInstance, skipDelay = false) {
+async function _load(
+  account: MpAccount,
+  begin: number,
+  loadMore: boolean,
+  promise: PromiseInstance,
+  skipDelay = false
+) {
   if (isCanceled.value) {
     isCanceled.value = false; // 这里需要将状态复位
     promise.reject(new Error('已取消同步'));
@@ -381,10 +387,10 @@ async function loadAccountLatest5Articles(account: MpAccount, count: number = 2)
             total_count: formattedArticles.length,
             publish_list: formattedArticles.map(a => ({
               publish_info: JSON.stringify({
-                appmsgex: [a]
-              })
-            }))
-          })
+                appmsgex: [a],
+              }),
+            })),
+          }),
         });
       }
       toast.success('同步最新文章完成', `公众号【${account.nickname}】的最新${count}篇文章已同步`);

@@ -1,0 +1,44 @@
+{
+  "name": "微信公众号批量同步任务",
+  "description": "每4小时自动同步一次公众号最新文章到内容库",
+  "tasks": [
+    {
+      "id": "wechat-batch-sync",
+      "name": "微信公众号批量同步",
+      "description": "同步所有已添加公众号的最新文章到内容库",
+      "type": "shell",
+      "command": "cd /Volumes/PS3000/GitHub/wechat-article-exporter-master && bash scripts/sync-wechat.sh",
+      "cron": "0 */4 * * *",
+      "timeout": 300,
+      "retryCount": 2,
+      "retryInterval": 60,
+      "enabled": true,
+      "environment": {
+        "CHROME_DEBUG_PORT": "http://localhost:9222",
+        "TARGET_URL": "http://localhost:3000",
+        "SYNC_COUNT": "5",
+        "NODE_ENV": "production"
+      },
+      "notification": {
+        "onSuccess": false,
+        "onFailure": true,
+        "channels": ["email"],
+        "recipients": ["your-email@example.com"]
+      },
+      "tags": ["wechat", "content-sync", "auto"]
+    },
+    {
+      "id": "wechat-sync-health-check",
+      "name": "微信同步健康检查",
+      "description": "每天检查一次同步任务的执行状态",
+      "type": "shell",
+      "command": "cd /Volumes/PS3000/GitHub/wechat-article-exporter-master && bash scripts/check-sync-status.sh",
+      "cron": "0 10 * * *",
+      "timeout": 60,
+      "retryCount": 1,
+      "retryInterval": 30,
+      "enabled": true,
+      "tags": ["wechat", "health-check", "monitoring"]
+    }
+  ]
+}

@@ -94,7 +94,7 @@ async function clearLogs() {
 }
 
 // 自动刷新
-watch(autoRefresh, (val) => {
+watch(autoRefresh, val => {
   if (val) {
     fetchLogs();
     setInterval(fetchLogs, 2000);
@@ -109,9 +109,13 @@ onMounted(() => {
 });
 
 // 滚动到底部
-watch(logs, () => {
-  nextTick(() => {
-    bottomRef?.value?.scrollIntoView({ behavior: 'smooth' });
-  });
-}, { deep: true });
+watch(
+  logs,
+  () => {
+    nextTick(() => {
+      bottomRef?.value?.scrollIntoView({ behavior: 'smooth' });
+    });
+  },
+  { deep: true }
+);
 </script>

@@ -19,8 +19,8 @@ export async function updateArticleCache(account: MpAccount, publish_page: Publi
 
     // 统计本次缓存成功新增的数量
     let msgCount = 0;
-    let articleCount = 0;  // 本次同步的文章总数（包括已存在的）
-    let newArticleCount = 0;  // 本次同步的新文章数量
+    let articleCount = 0; // 本次同步的文章总数（包括已存在的）
+    let newArticleCount = 0; // 本次同步的新文章数量
 
     for (const item of publish_list) {
       const publish_info: PublishInfo = JSON.parse(item.publish_info);

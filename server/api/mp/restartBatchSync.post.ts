@@ -5,20 +5,21 @@
  * 请求方式: POST
  * 请求体: { taskId: string }
  */
+
+import { getCookieFromStore, getTokenFromStore } from '~/server/utils/CookieStore';
+import { logToFile } from '~/server/utils/log-file';
 import {
-  getSyncTask,
-  updateSyncTask,
   addSyncTaskLog,
   addSyncTaskResult,
+  getSyncTask,
   type SyncTask,
+  updateSyncTask,
 } from '~/server/utils/sync-task-kv';
-import { getTokenFromStore, getCookieFromStore } from '~/server/utils/CookieStore';
-import { logToFile } from '~/server/utils/log-file';
 
 // 导入 batchSync 中的处理函数
 // 注意：这里需要复制或重构相关逻辑
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   try {
     const body = await readBody(event);
     const { taskId } = body;
@@ -127,7 +128,7 @@ async function processRestartTask(
   originalTask: SyncTask,
   accounts: any[],
   token: string,
-  cookies: string  // 关键修复：显式传递 cookies 字符串
+  cookies: string // 关键修复：显式传递 cookies 字符串
 ): Promise<void> {
   const { updateSyncTask, addSyncTaskLog, addSyncTaskResult } = await import('~/server/utils/sync-task-kv');
 
@@ -147,9 +148,7 @@ async function processRestartTask(
 
   // 获取已处理的公众号列表（从原任务的结果中提取）
   const processedNicknames = new Set(
-    originalTask.results
-      .filter(r => r.status === 'success' || r.status === 'already_exists')
-      .map(r => r.title)
+    originalTask.results.filter(r => r.status === 'success' || r.status === 'already_exists').map(r => r.title)
   );
 
   console.log(`[restartBatchSync] 已处理 ${processedNicknames.size} 个公众号，将跳过`);
@@ -186,21 +185,28 @@ async function processRestartTask(
       // 模拟同步成功（实际需要调用同步逻辑）
       syncSuccessCount++;
       await addSyncTaskLog(newTaskId, `成功: ${account.nickname}`);
-      await addSyncTaskResult(newTaskId, {
-        title: account.nickname,
-        status: 'success',
-        message: '同步成功',
-      }, progress);
-
+      await addSyncTaskResult(
+        newTaskId,
+        {
+          title: account.nickname,
+          status: 'success',
+          message: '同步成功',
+        },
+        progress
+      );
     } catch (e: any) {
       syncFailedCount++;
       console.error(`[restartBatchSync] ${account.nickname} 处理异常:`, e);
       await addSyncTaskLog(newTaskId, `异常: ${account.nickname} - ${e.message}`);
-      await addSyncTaskResult(newTaskId, {
-        title: account.nickname,
-        status: 'failed',
-        message: e.message || '处理异常',
-      }, progress);
+      await addSyncTaskResult(
+        newTaskId,
+        {
+          title: account.nickname,
+          status: 'failed',
+          message: e.message || '处理异常',
+        },
+        progress
+      );
     }
   }
 

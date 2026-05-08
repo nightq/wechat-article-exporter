@@ -34,8 +34,8 @@
 }
 
 .dev-mode-toggle.active {
-    background: #0066CC;
-    border-color: #0066CC;
+    background: #0066cc;
+    border-color: #0066cc;
     color: #fff;
     box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
 }
@@ -62,7 +62,7 @@ body.dev-mode-active.shift-held {
 }
 
 body.dev-mode-active.shift-held [id]:hover {
-    outline: 3px solid #10B981 !important;
+    outline: 3px solid #10b981 !important;
     outline-offset: 3px !important;
     box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.4) !important;
 }
@@ -70,13 +70,13 @@ body.dev-mode-active.shift-held [id]:hover {
 /* Dev Mode Tooltip */
 .dev-mode-tooltip {
     position: fixed;
-    background: #1F2937;
+    background: #1f2937;
     color: #fff;
     padding: 8px 12px;
     border-radius: 6px;
     font-size: 13px;
     font-weight: 600;
-    font-family: 'Courier New', monospace;
+    font-family: "Courier New", monospace;
     z-index: 10000;
     pointer-events: none;
     white-space: nowrap;
@@ -85,7 +85,7 @@ body.dev-mode-active.shift-held [id]:hover {
 }
 
 .dev-mode-tooltip::before {
-    content: '';
+    content: "";
     position: absolute;
     top: -4px;
     left: 8px;
@@ -113,21 +113,21 @@ body.dev-mode-active #dev-mode-toggle * {
 
 /* Feedback overlay (created dynamically) */
 @keyframes fadeInOut {
-    0% { 
-        opacity: 0; 
-        transform: translate(-50%, -50%) scale(0.9); 
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9);
     }
-    20% { 
-        opacity: 1; 
-        transform: translate(-50%, -50%) scale(1); 
+    20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
     }
-    80% { 
-        opacity: 1; 
-        transform: translate(-50%, -50%) scale(1); 
+    80% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
     }
-    100% { 
-        opacity: 0; 
-        transform: translate(-50%, -50%) scale(0.9); 
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9);
     }
 }
 
@@ -139,11 +139,11 @@ body.dev-mode-active #dev-mode-toggle * {
         padding: 8px 12px;
         font-size: 12px;
     }
-    
+
     .dev-mode-toggle span {
         display: none; /* Hide text on mobile, show only icon */
     }
-    
+
     .dev-mode-toggle.active span {
         display: inline; /* Show "ON" status */
         max-width: 60px;
@@ -152,13 +152,19 @@ body.dev-mode-active #dev-mode-toggle * {
 
 /* Optional: Add visual indicator when Shift is held */
 body.dev-mode-active.shift-held .dev-mode-toggle::after {
-    content: '⬆️';
+    content: "⬆️";
     margin-left: 4px;
     animation: pulse 1s infinite;
 }
 
 @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.7; transform: scale(1.1); }
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.7;
+        transform: scale(1.1);
+    }
 }
-

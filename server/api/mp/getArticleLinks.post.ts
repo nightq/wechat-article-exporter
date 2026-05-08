@@ -2,10 +2,11 @@
  * 获取公众号文章链接列表（不包含文章具体内容）
  * 支持传入期望的文章数量参数，默认为 20
  */
-import type { ArticleLinkItem } from '~/types/types';
-import { getTokenFromStore, getCookieFromStore } from '~/server/utils/CookieStore';
+
+import { getCookieFromStore, getTokenFromStore } from '~/server/utils/CookieStore';
 import { proxyMpRequest } from '~/server/utils/proxy-request';
 import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
+import type { ArticleLinkItem } from '~/types/types';
 
 interface RequestBody {
   fakeid: string;
@@ -29,7 +30,7 @@ function getClientIp(event: H3Event): string {
   return 'unknown';
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   console.log('========== [getArticleLinks] 请求开始 ==========');
 
   // 限流检查
@@ -59,7 +60,7 @@ export default defineEventHandler(async (event) => {
     return { ret: -1, errmsg: '未登录或登录已过期，请重新扫码登录' };
   }
 
-  const body = await readBody<RequestBody>(event) as RequestBody | undefined;
+  const body = (await readBody<RequestBody>(event)) as RequestBody | undefined;
   if (!body || !body.fakeid) {
     console.warn('[getArticleLinks] 请求验证失败: body 或 fakeid 为空');
     setResponseStatus(event, 400);
@@ -94,11 +95,7 @@ export default defineEventHandler(async (event) => {
 /**
  * 获取公众号文章链接
  */
-async function fetchArticleLinks(
-  fakeid: string,
-  count: number,
-  event: H3Event
-): Promise<ArticleLinkItem[]> {
+async function fetchArticleLinks(fakeid: string, count: number, event: H3Event): Promise<ArticleLinkItem[]> {
   console.log('[fetchArticleLinks] 开始获取 cookie...');
   const cookies = await getCookieFromStore(event);
   console.log('[fetchArticleLinks] cookie 获取结果:', cookies ? 'found (length: ' + cookies.length + ')' : 'null');

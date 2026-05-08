@@ -11,15 +11,15 @@
  * - X-Auth-Key: 认证密钥（可选，优先级高于 query 参数）
  */
 
-import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
-import { getTokenFromStore, getCookieFromStore, cookieStore } from '~/server/utils/CookieStore';
-import { proxyMpRequest } from '~/server/utils/proxy-request';
-import { logToFile } from '~/server/utils/log-file';
 import { getRequestHeader } from 'h3';
+import { cookieStore, getCookieFromStore, getTokenFromStore } from '~/server/utils/CookieStore';
+import { logToFile } from '~/server/utils/log-file';
+import { proxyMpRequest } from '~/server/utils/proxy-request';
+import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
 
 interface QueryParams {
-  name: string;    // 公众号名字（必须）
-  count?: number;  // 获取文章数量（可选，默认5）
+  name: string; // 公众号名字（必须）
+  count?: number; // 获取文章数量（可选，默认5）
   authKey?: string; // 认证密钥（可选，用于后台任务调用）
 }
 
@@ -36,8 +36,8 @@ function getClientIp(event: H3Event): string {
   return 'unknown';
 }
 
-export default defineEventHandler(async (event) => {
-  console.log('========== [getLatest5Articles] 请求开始 ==========');;
+export default defineEventHandler(async event => {
+  console.log('========== [getLatest5Articles] 请求开始 ==========');
 
   // 防止代理服务器缓存
   setHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -100,9 +100,15 @@ export default defineEventHandler(async (event) => {
       logToFile('[getLatest5Articles] 使用 authKey 获取凭证...');
       token = await cookieStore.getToken(authKey);
       cookies = await cookieStore.getCookie(authKey);
-      console.log('[getLatest5Articles] authKey 凭证获取结果:', token ? `token found (${token.substring(0, 10)}...)` : 'token null', cookies ? `cookies found (${cookies.length} chars)` : 'cookies null');
-      logToFile(`[getLatest5Articles] authKey 凭证获取结果: token=${token ? 'found' : 'null'}, cookies=${cookies ? 'found' : 'null'}`);
-      
+      console.log(
+        '[getLatest5Articles] authKey 凭证获取结果:',
+        token ? `token found (${token.substring(0, 10)}...)` : 'token null',
+        cookies ? `cookies found (${cookies.length} chars)` : 'cookies null'
+      );
+      logToFile(
+        `[getLatest5Articles] authKey 凭证获取结果: token=${token ? 'found' : 'null'}, cookies=${cookies ? 'found' : 'null'}`
+      );
+
       // 检查 token 是否有效（简单检查：如果获取到的 token 和之前已知的无效 token 相同，则视为无效）
       // 注意：这里我们无法直接验证 token 是否有效，只能在调用 API 后根据返回结果判断
       // 所以如果 authKey 获取的凭证可能无效，我们会尝试从请求中获取
@@ -119,15 +125,23 @@ export default defineEventHandler(async (event) => {
       console.log('[getLatest5Articles] 尝试从请求获取 token...');
       logToFile('[getLatest5Articles] 尝试从请求获取 token...');
       token = await getTokenFromStore(event);
-      console.log('[getLatest5Articles] 从请求获取 token 结果:', token ? `found (${token.substring(0, 10)}...)` : 'null');
+      console.log(
+        '[getLatest5Articles] 从请求获取 token 结果:',
+        token ? `found (${token.substring(0, 10)}...)` : 'null'
+      );
       logToFile(`[getLatest5Articles] 从请求获取 token 结果: ${token ? 'found' : 'null'}`);
     }
     if (!cookies) {
       console.log('[getLatest5Articles] 尝试从请求获取 cookies...');
       logToFile('[getLatest5Articles] 尝试从请求获取 cookies...');
       cookies = await getCookieFromStore(event);
-      console.log('[getLatest5Articles] 从请求获取 cookies 结果:', cookies ? `found (${cookies.length} chars)` : 'null');
-      logToFile(`[getLatest5Articles] 从请求获取 cookies 结果: ${cookies ? 'found (' + cookies.length + ' chars)' : 'null'}`);
+      console.log(
+        '[getLatest5Articles] 从请求获取 cookies 结果:',
+        cookies ? `found (${cookies.length} chars)` : 'null'
+      );
+      logToFile(
+        `[getLatest5Articles] 从请求获取 cookies 结果: ${cookies ? 'found (' + cookies.length + ' chars)' : 'null'}`
+      );
     }
     const cookieLen = cookies ? cookies.length : 'null';
     console.log('[getLatest5Articles] cookies:', cookieLen);
@@ -185,7 +199,12 @@ export default defineEventHandler(async (event) => {
     logToFile(`[getLatest5Articles] 公众号信息: fakeid=${accountInfo.fakeid}, nickname=${accountInfo.nickname}`);
 
     // 获取最新文章（使用 fakeid）
-    console.log('[getLatest5Articles] 开始获取文章列表, fakeid:', accountInfo.fakeid.substring(0, 20) + '...', 'count:', count);
+    console.log(
+      '[getLatest5Articles] 开始获取文章列表, fakeid:',
+      accountInfo.fakeid.substring(0, 20) + '...',
+      'count:',
+      count
+    );
     logToFile(`[getLatest5Articles] 开始获取文章列表, fakeid=${accountInfo.fakeid}, count=${count}`);
     const articles = await fetchLatestArticles(accountInfo.fakeid, count, token, cookies, event);
     console.log('[getLatest5Articles] 文章列表获取结果, count:', articles.length);
@@ -206,7 +225,7 @@ export default defineEventHandler(async (event) => {
   } catch (e: any) {
     console.error('[getLatest5Articles] 请求异常:', e);
     console.error('[getLatest5Articles] 异常堆栈:', e.stack);
-    console.error('========== [getLatest5Articles] 请求失败 ==========');;
+    console.error('========== [getLatest5Articles] 请求失败 ==========');
     return {
       ret: -1,
       errmsg: e.message || '获取文章失败',
@@ -229,7 +248,7 @@ async function getAccountInfoByName(name: string, token: string, cookies: string
     console.log('[getAccountInfoByName] searching:', name);
     const result = await proxyMpRequest({
       event,
-      cookie: cookies,  // 显式传递 cookies
+      cookie: cookies, // 显式传递 cookies
       method: 'GET',
       endpoint: 'https://mp.weixin.qq.com/cgi-bin/searchbiz',
       query: {
@@ -243,7 +262,14 @@ async function getAccountInfoByName(name: string, token: string, cookies: string
       parseJson: true,
     });
 
-    console.log('[getAccountInfoByName] ret:', result.base_resp?.ret, 'list_len:', result.list?.length, 'total:', result.total);
+    console.log(
+      '[getAccountInfoByName] ret:',
+      result.base_resp?.ret,
+      'list_len:',
+      result.list?.length,
+      'total:',
+      result.total
+    );
     logToFile(`${logPrefix} ret=${result.base_resp?.ret}, list_len=${result.list?.length}, total=${result.total}`);
 
     if (result.base_resp?.ret === 200003) {
@@ -282,18 +308,26 @@ async function getAccountInfoByName(name: string, token: string, cookies: string
  * @param cookies 微信 cookies
  * @param event H3Event
  */
-async function fetchLatestArticles(fakeid: string, count: number, token: string, cookies: string, event: H3Event): Promise<Array<{
-  title: string;
-  link: string;
-  digest?: string;
-  author?: string;
-  create_time: number;
-  update_time: number;
-  cover?: string;
-  appmsgid: number;
-  itemidx: number;
-  is_deleted: boolean;
-}>> {
+async function fetchLatestArticles(
+  fakeid: string,
+  count: number,
+  token: string,
+  cookies: string,
+  event: H3Event
+): Promise<
+  Array<{
+    title: string;
+    link: string;
+    digest?: string;
+    author?: string;
+    create_time: number;
+    update_time: number;
+    cover?: string;
+    appmsgid: number;
+    itemidx: number;
+    is_deleted: boolean;
+  }>
+> {
   const articles: any[] = [];
   const logPrefix = `[fetchLatestArticles] fakeid=${fakeid}, count=${count}`;
 
@@ -303,7 +337,7 @@ async function fetchLatestArticles(fakeid: string, count: number, token: string,
 
     const result = await proxyMpRequest({
       event,
-      cookie: cookies,  // 显式传递 cookies
+      cookie: cookies, // 显式传递 cookies
       method: 'GET',
       endpoint: 'https://mp.weixin.qq.com/cgi-bin/appmsgpublish',
       query: {
@@ -331,7 +365,9 @@ async function fetchLatestArticles(fakeid: string, count: number, token: string,
     console.log('[fetchLatestArticles]   publish_page:', result.publish_page ? 'exists' : 'null');
     console.log('[fetchLatestArticles]   完整响应 keys:', Object.keys(result).join(', '));
 
-    logToFile(`${logPrefix} 收到响应: ret=${result.base_resp?.ret}, msg_list=${result.msg_list ? 'exists(' + (typeof result.msg_list) + ')': 'null'}`);
+    logToFile(
+      `${logPrefix} 收到响应: ret=${result.base_resp?.ret}, msg_list=${result.msg_list ? 'exists(' + typeof result.msg_list + ')' : 'null'}`
+    );
     logToFile(`${logPrefix} 完整响应 keys: ${Object.keys(result).join(', ')}`);
 
     // 统一获取 msgList，支持 msg_list 和 publish_page 两种格式
@@ -356,16 +392,17 @@ async function fetchLatestArticles(fakeid: string, count: number, token: string,
       logToFile(`${logPrefix} publish_page 类型: ${typeof result.publish_page}`);
 
       try {
-        const publishPageData = typeof result.publish_page === 'string'
-          ? JSON.parse(result.publish_page)
-          : result.publish_page;
+        const publishPageData =
+          typeof result.publish_page === 'string' ? JSON.parse(result.publish_page) : result.publish_page;
 
         console.log('[fetchLatestArticles] publish_page 解析结果 keys:', Object.keys(publishPageData).join(', '));
         logToFile(`${logPrefix} publish_page 解析 keys: ${Object.keys(publishPageData).join(', ')}`);
 
         // publish_page 可能包含 publish_list 字段（微信 API 的实际字段名）
         if (publishPageData.publish_list) {
-          msgList = Array.isArray(publishPageData.publish_list) ? publishPageData.publish_list : [publishPageData.publish_list];
+          msgList = Array.isArray(publishPageData.publish_list)
+            ? publishPageData.publish_list
+            : [publishPageData.publish_list];
           console.log('[fetchLatestArticles] 从 publish_page.publish_list 获取文章, length:', msgList.length);
           logToFile(`${logPrefix} 从 publish_page.publish_list 获取文章, length=${msgList.length}`);
         } else if (publishPageData.list) {

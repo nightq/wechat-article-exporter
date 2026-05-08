@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 
 interface SyncTaskResult {
   title: string;
@@ -166,9 +166,12 @@ async function cancelAllTasks() {
     cancellingAll.value = true;
     cancelAllError.value = '';
 
-    const response = await $fetch<{ ret: number; cancelledCount?: number; message?: string; errmsg?: string }>('/api/mp/cancelAllBatchSync', {
-      method: 'POST',
-    });
+    const response = await $fetch<{ ret: number; cancelledCount?: number; message?: string; errmsg?: string }>(
+      '/api/mp/cancelAllBatchSync',
+      {
+        method: 'POST',
+      }
+    );
 
     if (response.ret === 0) {
       // 刷新任务列表

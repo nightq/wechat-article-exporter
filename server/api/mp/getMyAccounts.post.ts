@@ -4,7 +4,7 @@
 import { getAllInfo } from '~/server/kv/info';
 import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   // 限流检查
   const clientIp = getClientIp(event);
   const rateLimitKey = `getMyAccounts:${clientIp}`;

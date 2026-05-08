@@ -4,10 +4,10 @@
  * 2. 返回被标记的任务列表
  */
 
-import { checkAndMarkTimeoutTasks, getRunningTasks, type SyncTask } from '~/server/utils/sync-task-kv';
 import { logToFile } from '~/server/utils/log-file';
+import { checkAndMarkTimeoutTasks, getRunningTasks, type SyncTask } from '~/server/utils/sync-task-kv';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   try {
     // 检查并标记超时任务
     const timeoutTasks = await checkAndMarkTimeoutTasks();

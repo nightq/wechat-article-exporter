@@ -78,7 +78,7 @@ export async function createSyncTask(options: {
   await kv.set(getTaskKey(id), task, { expirationTtl: 60 * 60 * 24 * 7 }); // 7天过期
 
   // 更新索引
-  const index = await kv.get<string[]>(TASK_INDEX_KEY) || [];
+  const index = (await kv.get<string[]>(TASK_INDEX_KEY)) || [];
   index.unshift(id);
   await kv.set(TASK_INDEX_KEY, index.slice(0, 100), { expirationTtl: 60 * 60 * 24 * 7 });
 
@@ -117,11 +117,7 @@ export async function addSyncTaskLog(id: string, message: string): Promise<void>
 /**
  * 添加任务结果
  */
-export async function addSyncTaskResult(
-  id: string,
-  result: SyncTaskResult,
-  progress: number
-): Promise<void> {
+export async function addSyncTaskResult(id: string, result: SyncTaskResult, progress: number): Promise<void> {
   const kv = useStorage('kv');
   const key = getTaskKey(id);
   const task = await kv.get<SyncTask>(key);
@@ -143,7 +139,7 @@ export async function addSyncTaskResult(
  */
 export async function getSyncTasks(limit: number = 50): Promise<SyncTask[]> {
   const kv = useStorage('kv');
-  const index = await kv.get<string[]>(TASK_INDEX_KEY) || [];
+  const index = (await kv.get<string[]>(TASK_INDEX_KEY)) || [];
 
   const tasks: SyncTask[] = [];
   for (const id of index.slice(0, limit)) {
@@ -183,7 +179,7 @@ export async function updateTaskHeartbeat(id: string): Promise<void> {
  */
 export async function checkAndMarkTimeoutTasks(): Promise<SyncTask[]> {
   const kv = useStorage('kv');
-  const index = await kv.get<string[]>(TASK_INDEX_KEY) || [];
+  const index = (await kv.get<string[]>(TASK_INDEX_KEY)) || [];
   const timeoutTasks: SyncTask[] = [];
   const now = Date.now();
 
@@ -213,7 +209,7 @@ export async function checkAndMarkTimeoutTasks(): Promise<SyncTask[]> {
  */
 export async function getRunningTasks(): Promise<SyncTask[]> {
   const kv = useStorage('kv');
-  const index = await kv.get<string[]>(TASK_INDEX_KEY) || [];
+  const index = (await kv.get<string[]>(TASK_INDEX_KEY)) || [];
   const runningTasks: SyncTask[] = [];
 
   for (const id of index) {
@@ -233,7 +229,7 @@ export async function cleanupOldTasks(): Promise<void> {
   const kv = useStorage('kv');
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
-  const index = await kv.get<string[]>(TASK_INDEX_KEY) || [];
+  const index = (await kv.get<string[]>(TASK_INDEX_KEY)) || [];
   const validIds: string[] = [];
 
   for (const id of index) {

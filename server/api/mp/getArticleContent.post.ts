@@ -4,8 +4,8 @@
  */
 
 import * as cheerio from 'cheerio';
-import { normalizeHtml, parseCgiDataNew, validateHTMLContent } from '~/shared/utils/html';
 import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
+import { normalizeHtml, parseCgiDataNew, validateHTMLContent } from '~/shared/utils/html';
 
 interface RequestBody {
   url: string;
@@ -24,7 +24,7 @@ function getClientIp(event: H3Event): string {
   return 'unknown';
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   // 限流检查
   const clientIp = getClientIp(event);
   const rateLimitKey = `getArticleContent:${clientIp}`;
@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
     url = query.url;
   } else {
     // 尝试从 body 中获取（兼容 POST 请求）
-    const body = await readBody(event) as RequestBody | undefined;
+    const body = (await readBody(event)) as RequestBody | undefined;
     if (body?.url) {
       url = body.url;
     }
@@ -66,7 +66,8 @@ export default defineEventHandler(async (event) => {
       headers: {
         Referer: 'https://mp.weixin.qq.com/',
         Origin: 'https://mp.weixin.qq.com',
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36 WAE/1.0',
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36 WAE/1.0',
       },
     }).then(res => res.text());
 
@@ -106,7 +107,7 @@ export default defineEventHandler(async (event) => {
         oldLikeNum: cgiData?.appmsgstat?.oldLikeNum || articleInfo.oldLikeNum,
 
         // 标签
-        tags:cgiData?.appmsgstat?.tags || [],
+        tags: cgiData?.appmsgstat?.tags || [],
       },
     };
   } catch (e: any) {

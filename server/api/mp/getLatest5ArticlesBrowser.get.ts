@@ -8,11 +8,11 @@
  * - count: 获取文章数量（可选，默认5）
  */
 
-import { getTokenFromStore, getCookieFromStore } from '~/server/utils/CookieStore';
-import { proxyMpRequest } from '~/server/utils/proxy-request';
+import { getCookieFromStore, getTokenFromStore } from '~/server/utils/CookieStore';
 import { logToFile } from '~/server/utils/log-file';
+import { proxyMpRequest } from '~/server/utils/proxy-request';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   console.log('========== [getLatest5ArticlesBrowser] 请求开始 ==========');
   logToFile('[getLatest5ArticlesBrowser] 收到请求');
 
@@ -47,7 +47,9 @@ export default defineEventHandler(async (event) => {
 
     console.log('[getLatest5ArticlesBrowser] token:', token ? `found (${token.substring(0, 10)}...)` : 'null');
     console.log('[getLatest5ArticlesBrowser] cookies:', cookies ? `found (${cookies.length} chars)` : 'null');
-    logToFile(`[getLatest5ArticlesBrowser] token: ${token ? 'found' : 'null'}, cookies: ${cookies ? 'found (' + cookies.length + ' chars)' : 'null'}`);
+    logToFile(
+      `[getLatest5ArticlesBrowser] token: ${token ? 'found' : 'null'}, cookies: ${cookies ? 'found (' + cookies.length + ' chars)' : 'null'}`
+    );
 
     if (!token || !cookies) {
       console.warn('[getLatest5ArticlesBrowser] 未找到有效的登录凭证');
@@ -130,12 +132,13 @@ export default defineEventHandler(async (event) => {
       }
     } else if (result.publish_page) {
       try {
-        const publishPageData = typeof result.publish_page === 'string'
-          ? JSON.parse(result.publish_page)
-          : result.publish_page;
+        const publishPageData =
+          typeof result.publish_page === 'string' ? JSON.parse(result.publish_page) : result.publish_page;
 
         if (publishPageData.publish_list) {
-          msgList = Array.isArray(publishPageData.publish_list) ? publishPageData.publish_list : [publishPageData.publish_list];
+          msgList = Array.isArray(publishPageData.publish_list)
+            ? publishPageData.publish_list
+            : [publishPageData.publish_list];
           console.log('[getLatest5ArticlesBrowser] 从 publish_page 获取文章, length:', msgList.length);
           logToFile(`[getLatest5ArticlesBrowser] 从 publish_page 获取文章, length: ${msgList.length}`);
         }
@@ -191,7 +194,6 @@ export default defineEventHandler(async (event) => {
       articles,
       total_count: articles.length,
     };
-
   } catch (e: any) {
     console.error('[getLatest5ArticlesBrowser] 异常:', e);
     logToFile(`[getLatest5ArticlesBrowser] 异常: ${String(e)}`);

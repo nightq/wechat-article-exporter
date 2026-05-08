@@ -171,11 +171,7 @@ export async function addSyncTaskLog(id: string, message: string): Promise<void>
 /**
  * 添加任务结果
  */
-export async function addSyncTaskResult(
-  id: string,
-  result: SyncTaskResult,
-  progress: number
-): Promise<void> {
+export async function addSyncTaskResult(id: string, result: SyncTaskResult, progress: number): Promise<void> {
   const tasks = loadTasksFromStorage();
   const index = tasks.findIndex(t => t.id === id);
   if (index !== -1) {

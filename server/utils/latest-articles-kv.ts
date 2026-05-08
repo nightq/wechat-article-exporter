@@ -44,11 +44,7 @@ interface AccountLatestArticles {
 /**
  * 保存公众号最新文章到 KV
  */
-export async function saveLatestArticlesToKV(
-  fakeid: string,
-  nickname: string,
-  articles: Article[]
-): Promise<void> {
+export async function saveLatestArticlesToKV(fakeid: string, nickname: string, articles: Article[]): Promise<void> {
   const kv = useStorage('kv');
 
   try {
@@ -111,9 +107,7 @@ async function updateMetaIndex(fakeid: string, nickname: string): Promise<void> 
 /**
  * 获取指定公众号的最新文章
  */
-export async function getLatestArticlesFromKV(
-  fakeid: string
-): Promise<AccountLatestArticles | null> {
+export async function getLatestArticlesFromKV(fakeid: string): Promise<AccountLatestArticles | null> {
   const kv = useStorage('kv');
 
   try {

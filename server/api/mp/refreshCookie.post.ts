@@ -14,12 +14,12 @@ import { cookieStore } from '~/server/utils/CookieStore';
 import { logToFile } from '~/server/utils/log-file';
 
 interface RefreshCookieBody {
-  cookies: string[];  // set-cookie 格式的字符串数组
-  token: string;      // 微信 token
-  authKey?: string;   // 可选，指定 authKey
+  cookies: string[]; // set-cookie 格式的字符串数组
+  token: string; // 微信 token
+  authKey?: string; // 可选，指定 authKey
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   console.log('========== [refreshCookie] 请求开始 ==========');
   logToFile('[refreshCookie] 收到刷新 cookie 请求');
 
@@ -68,7 +68,6 @@ export default defineEventHandler(async (event) => {
       authKey,
       refreshedAt: new Date().toISOString(),
     };
-
   } catch (e: any) {
     console.error('[refreshCookie] 处理异常:', e);
     logToFile(`[refreshCookie] 处理异常: ${String(e)}`);

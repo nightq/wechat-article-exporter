@@ -1,16 +1,16 @@
 /**
  * 获取活跃凭证状态
  * 用于调试，查看当前服务器端缓存的活跃凭证
- * 
+ *
  * GET /api/auth/active-status
  * Headers: X-Auth-Key: xxx (可选，用于验证)
- * 
+ *
  * 响应: { hasActiveAuth: boolean, expiresAt?: string, authKey?: string }
  */
 
 import { getActiveAuthKey } from '~/server/kv/active-auth-key';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   try {
     const activeAuth = await getActiveAuthKey();
 

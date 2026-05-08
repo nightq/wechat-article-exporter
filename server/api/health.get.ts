@@ -7,6 +7,6 @@ export default defineEventHandler(() => {
     status: 'ok',
     service: 'wechat-article-exporter',
     port: process.env.PORT || 3004,
-    timestamp: new Date().toISOString()
-  }
-})
+    timestamp: new Date().toISOString(),
+  };
+});

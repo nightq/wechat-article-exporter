@@ -1,21 +1,21 @@
 /**
  * 上报活跃 AuthKey
  * 前端页面定期调用此接口，将当前登录的 auth-key 上报到服务器缓存
- * 
+ *
  * POST /api/auth/report-active
  * Headers: X-Auth-Key: xxx
- * 
+ *
  * 响应: { success: true, message: '已记录' }
  */
 
-import { getCookieFromStore } from '~/server/utils/CookieStore';
 import { setActiveAuthKey } from '~/server/kv/active-auth-key';
+import { getCookieFromStore } from '~/server/utils/CookieStore';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   try {
     // 从请求头获取 auth-key
     const authKey = getRequestHeader(event, 'X-Auth-Key') || getRequestHeader(event, 'x-auth-key');
-    
+
     if (!authKey) {
       return {
         success: false,
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
 
     // 从 CookieStore 获取完整的 cookie 数据
     const cookieData = await getCookieFromStore(event);
-    
+
     if (!cookieData) {
       return {
         success: false,
@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     // 获取 token
     const { cookieStore } = await import('~/server/utils/CookieStore');
     const accountCookie = await cookieStore.getAccountCookie(authKey);
-    
+
     if (!accountCookie) {
       return {
         success: false,

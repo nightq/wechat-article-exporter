@@ -3,9 +3,9 @@
  * 注意：此接口仅获取文章链接和基本信息，不包含文章具体内容
  */
 
-import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
-import { getTokenFromStore, getCookieFromStore } from '~/server/utils/CookieStore';
+import { getCookieFromStore, getTokenFromStore } from '~/server/utils/CookieStore';
 import { proxyMpRequest } from '~/server/utils/proxy-request';
+import { checkRateLimit, getRateLimitStatus } from '~/server/utils/rate-limiter';
 
 interface RequestBody {
   fakeid: string;
@@ -25,7 +25,7 @@ function getClientIp(event: H3Event): string {
   return 'unknown';
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   console.log('========== [getLatestArticles] 请求开始 ==========');
 
   // 防止代理服务器缓存
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
 
   console.log('[getLatestArticles] 客户端 IP:', clientIp);
 
-  const body = await readBody<RequestBody>(event) as RequestBody | undefined;
+  const body = (await readBody<RequestBody>(event)) as RequestBody | undefined;
   if (!body || !body.fakeid) {
     console.warn('[getLatestArticles] 请求验证失败: body 或 fakeid 为空');
     setResponseStatus(event, 400);
@@ -158,11 +158,14 @@ async function getAccountInfoByFakeid(fakeid: string, token: string, event: H3Ev
       parseJson: true,
     });
 
-    console.log('[getAccountInfoByFakeid] 微信 API 响应:', JSON.stringify({
-      base_resp: result.base_resp,
-      list_length: result.list ? result.list.length : 0,
-      total: result.total,
-    }));
+    console.log(
+      '[getAccountInfoByFakeid] 微信 API 响应:',
+      JSON.stringify({
+        base_resp: result.base_resp,
+        list_length: result.list ? result.list.length : 0,
+        total: result.total,
+      })
+    );
 
     if (result.base_resp?.ret === 200003) {
       console.error('[getAccountInfoByFakeid] session 已过期 (ret=200003)，请重新登录');
@@ -192,18 +195,25 @@ async function getAccountInfoByFakeid(fakeid: string, token: string, event: H3Ev
 /**
  * 获取公众号最新文章列表
  */
-async function fetchLatestArticles(fakeid: string, count: number, token: string, event: H3Event): Promise<Array<{
-  title: string;
-  link: string;
-  digest?: string;
-  author?: string;
-  create_time: number;
-  update_time: number;
-  cover?: string;
-  appmsgid: number;
-  itemidx: number;
-  is_deleted: boolean;
-}>> {
+async function fetchLatestArticles(
+  fakeid: string,
+  count: number,
+  token: string,
+  event: H3Event
+): Promise<
+  Array<{
+    title: string;
+    link: string;
+    digest?: string;
+    author?: string;
+    create_time: number;
+    update_time: number;
+    cover?: string;
+    appmsgid: number;
+    itemidx: number;
+    is_deleted: boolean;
+  }>
+> {
   console.log('[fetchLatestArticles] 开始获取 cookie...');
   const cookies = await getCookieFromStore(event);
   console.log('[fetchLatestArticles] cookie 获取结果:', cookies ? 'found (length: ' + cookies.length + ')' : 'null');
@@ -242,12 +252,15 @@ async function fetchLatestArticles(fakeid: string, count: number, token: string,
       return [];
     }
 
-    console.log('[fetchLatestArticles] 微信 API 响应:', JSON.stringify({
-      msg_list: result.msg_list ? 'found' : 'null',
-      next_begin: result.next_begin,
-      can_use_count: result.can_use_count,
-      publish_page: result.publish_page ? 'found' : 'null',
-    }));
+    console.log(
+      '[fetchLatestArticles] 微信 API 响应:',
+      JSON.stringify({
+        msg_list: result.msg_list ? 'found' : 'null',
+        next_begin: result.next_begin,
+        can_use_count: result.can_use_count,
+        publish_page: result.publish_page ? 'found' : 'null',
+      })
+    );
 
     if (!result.msg_list) {
       console.log('[fetchLatestArticles] 未收到 msg_list，返回空数组');

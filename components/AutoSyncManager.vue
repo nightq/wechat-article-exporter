@@ -99,7 +99,7 @@ async function checkAndSync() {
   const now = Date.now();
 
   // 如果从未同步过，或者距离上次同步超过4小时
-  if (!lastSync || (now - parseInt(lastSync)) >= SYNC_INTERVAL) {
+  if (!lastSync || now - parseInt(lastSync) >= SYNC_INTERVAL) {
     await performSync();
   }
 }
@@ -268,10 +268,10 @@ async function testSync() {
   <div class="flex items-center gap-3 bg-white rounded-lg border px-4 py-2">
     <!-- 开关 -->
     <div class="flex items-center gap-2">
-      <USwitch
+      <UToggle
         v-model="isEnabled"
         :disabled="isSyncing"
-        @change="toggleAutoSync"
+        @click="toggleAutoSync"
       />
       <span class="text-sm font-medium" :class="isEnabled ? 'text-green-600' : 'text-gray-400'">
         {{ isEnabled ? '自动同步开启' : '自动同步关闭' }}

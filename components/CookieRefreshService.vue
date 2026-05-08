@@ -30,7 +30,10 @@ async function refreshCookie() {
     }
 
     // 获取 cookies
-    const rawCookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+    const rawCookies = document.cookie
+      .split(';')
+      .map(c => c.trim())
+      .filter(c => c);
     if (rawCookies.length === 0) {
       console.log('[CookieRefreshService] 未找到 cookies，跳过刷新');
       return;

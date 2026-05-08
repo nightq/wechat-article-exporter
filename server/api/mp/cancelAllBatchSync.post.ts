@@ -11,17 +11,15 @@
  * }
  */
 
-import { getSyncTasks, cancelSyncTask } from '~/server/utils/sync-task-kv';
+import { cancelSyncTask, getSyncTasks } from '~/server/utils/sync-task-kv';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   try {
     // 获取所有任务
     const tasks = await getSyncTasks(100);
 
     // 筛选出等待中或运行中的任务
-    const pendingTasks = tasks.filter(
-      task => task.status === 'pending' || task.status === 'running'
-    );
+    const pendingTasks = tasks.filter(task => task.status === 'pending' || task.status === 'running');
 
     // 取消所有符合条件的任务
     let cancelledCount = 0;

@@ -18,7 +18,7 @@ interface RequestBody {
   taskId: string;
 }
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   try {
     const body = await readBody<RequestBody>(event);
     const { taskId } = body;
