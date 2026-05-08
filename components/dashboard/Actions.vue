@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { ChipColor } from '#ui/types';
+import { getMyAccounts } from '~/apis';
 import CredentialsDialog, { type CredentialState } from '~/components/global/CredentialsDialog.vue';
 import QQGroupModal from '~/components/modal/QQGroup.vue';
 import { docsWebSite } from '~/config';
+import { importMpAccounts } from '~/store/v2/info';
 import { gotoLink } from '~/utils';
 
 const modal = useModal();
@@ -25,6 +27,29 @@ async function triggerBatchSync() {
     }
   } catch (e: any) {
     toast.add({ title: '请求异常', description: e.message || '网络错误', color: 'red' });
+  }
+}
+
+// 从服务器恢复公众号列表
+async function restoreAccountsFromServer() {
+  try {
+    toast.add({ title: '正在恢复公众号列表...', description: '从服务器拉取数据中', color: 'blue' });
+    const result = await getMyAccounts();
+
+    if (result.ret === 0 && result.accounts.length > 0) {
+      await importMpAccounts(result.accounts);
+      toast.add({
+        title: '恢复成功',
+        description: `已从服务器恢复 ${result.accounts.length} 个公众号`,
+        color: 'green',
+      });
+    } else if (result.accounts.length === 0) {
+      toast.add({ title: '没有找到公众号', description: '服务器上没有存储的公众号数据', color: 'amber' });
+    } else {
+      toast.add({ title: '恢复失败', description: result.errmsg || '未知错误', color: 'red' });
+    }
+  } catch (e: any) {
+    toast.add({ title: '恢复异常', description: e.message || '网络错误', color: 'red' });
   }
 }
 
@@ -55,6 +80,17 @@ const isCredentialActive = computed(() => credentialState.value === 'active');
 
 <template>
   <ul class="hidden md:flex items-center gap-5">
+    <!-- 从服务器恢复公众号列表 -->
+    <li>
+      <UTooltip text="从服务器恢复公众号列表">
+        <UIcon
+          @click="restoreAccountsFromServer"
+          name="i-lucide:database"
+          class="size-7 text-zinc-400 hover:text-green-500 cursor-pointer transition-colors"
+        />
+      </UTooltip>
+    </li>
+
     <!-- 批量同步到内容库 -->
     <li>
       <UTooltip text="批量同步最新2篇文章到内容库">
